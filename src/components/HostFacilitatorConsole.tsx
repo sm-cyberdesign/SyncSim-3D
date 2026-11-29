@@ -42,6 +42,7 @@ import {
   hostControlApi,
   evaluateSessionApi,
   hostAuthApi,
+  lastHostAuthError,
   getHostToken,
   clearHostToken,
   getJoinUrl,
@@ -178,7 +179,7 @@ export function HostFacilitatorConsole({
       if (ok) {
         setIsAuthenticated(true);
       } else {
-        setAuthError('Invalid Range Master passcode. Ask the exercise director.');
+        setAuthError(lastHostAuthError || 'Invalid Range Master passcode. Ask the exercise director.');
       }
     };
 
