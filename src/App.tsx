@@ -515,6 +515,7 @@ export default function App() {
             setSessionState(res.session);
           }}
           onSwitchTo3D={() => setActiveView('shared_3d')}
+          onSignOut={() => setActiveView('landing')}
         />
       </div>
     );

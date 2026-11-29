@@ -43,6 +43,7 @@ import {
   evaluateSessionApi,
   hostAuthApi,
   getHostToken,
+  clearHostToken,
   getJoinUrl,
 } from '../utils/multiplayerClient';
 
@@ -50,12 +51,15 @@ interface HostFacilitatorConsoleProps {
   session: TabletopSessionState;
   onRefreshSession: () => void;
   onSwitchTo3D: () => void;
+  /** Signs the Range Master out of this session and returns to the welcome screen. */
+  onSignOut?: () => void;
 }
 
 export function HostFacilitatorConsole({
   session,
   onRefreshSession,
   onSwitchTo3D,
+  onSignOut,
 }: HostFacilitatorConsoleProps) {
   // Host Passcode Protection
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -282,6 +286,18 @@ export function HostFacilitatorConsole({
           >
             <AlertOctagon className="w-3.5 h-3.5 text-red-400" />
             <span>EMERGENCY HALT</span>
+          </button>
+
+          <button
+            onClick={() => {
+              clearHostToken(session.code);
+              setIsAuthenticated(false);
+              onSignOut?.();
+            }}
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-medium cursor-pointer transition-colors"
+            title="Sign out of the Range Master console"
+          >
+            <span>Sign out</span>
           </button>
         </div>
       </header>
