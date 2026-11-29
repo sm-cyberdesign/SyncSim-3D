@@ -5,7 +5,7 @@ After you pull into Google AI Studio and publish, check that the live app shows 
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.4.0 | 2026-11-29 | Version number shown in the app and at `/api/version`. Top-left icon in the Range Master console now opens a menu (session info, copy join link, QR code, players, shared display, sign out). Next-round button stops at the last round. Clock button reads Start before the exercise begins, then Pause / Resume. |
+| 0.4.0 | 2026-11-29 | Version number shown in the app and at `/api/version`. Top-left icon in the Range Master console now opens a menu (session info, copy join link, QR code, players, shared display, sign out). Next-round button stops at the last round. Clock button reads Start before the exercise begins, then Pause / Resume. Top right now shows only Emergency Halt; Shared 3D display, Sign out and the join QR code moved into the top-left menu. |
 | 0.3.0 | 2026-11-29 | Range Master sign-in accepts any capitalization and explains why sign-in failed. |
 | 0.2.0 | 2026-11-29 | "Facilitator" renamed to "Range Master"; Sign out button added to the console. |
 | 0.1.0 | 2026-11-29 | MVP: Line Pressure scenario, Tech and Security command centers, AI bot rooms, secured Range Master controls. |
