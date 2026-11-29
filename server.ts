@@ -131,8 +131,8 @@ sessions[DEFAULT_CODE] = {
     {
       id: 'msg-init',
       timestamp: Date.now(),
-      participantName: 'CISO Tabletop Director',
-      roleTitle: 'Exercise Facilitator',
+      participantName: 'Range Master',
+      roleTitle: 'Range Master',
       teamId: 'tech',
       message: 'Welcome to Line Pressure. Join the Technical or Security command center; the other rooms are played by AI bots.',
       isSystemNotice: true,
@@ -182,7 +182,7 @@ app.post('/api/sessions', (req: Request, res: Response) => {
         id: 'msg-start-' + Date.now(),
         timestamp: Date.now(),
         participantName: 'Exercise Control',
-        roleTitle: 'Facilitator System',
+        roleTitle: 'Range Master System',
         teamId: 'tech',
         message: `Session ${code} initialized. Round duration set to ${Math.round(roundSeconds / 60)} minutes.`,
         isSystemNotice: true,
@@ -202,14 +202,14 @@ app.post('/api/sessions', (req: Request, res: Response) => {
   res.status(201).json({ code, hostToken, session: publicSession(newSession) });
 });
 
-// Facilitator sign-in: exchanges the passcode for this session's host token.
+// Range Master sign-in: exchanges the passcode for this session's host token.
 app.post('/api/sessions/:code/host-auth', (req: Request, res: Response) => {
   const code = req.params.code.toUpperCase();
   const session = sessions[code];
   if (!session) return res.status(404).json({ error: 'Session not found.' });
   const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
   if (!passcode || passcode !== FACILITATOR_PASSCODE) {
-    return res.status(401).json({ error: 'Invalid facilitator passcode.' });
+    return res.status(401).json({ error: 'Invalid Range Master passcode.' });
   }
   res.json({ hostToken: session.hostToken });
 });
@@ -542,7 +542,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
   const session = sessions[code];
   if (!session) return res.status(404).json({ error: 'Session not found.' });
 
-  if (!isHost(req, session)) return res.status(403).json({ error: 'Facilitator sign-in required.' });
+  if (!isHost(req, session)) return res.status(403).json({ error: 'Range Master sign-in required.' });
 
   const { action, currentPartIndex, roundDurationMinutes, releaseEvidenceId, haltReason, extendSeconds } = req.body;
 
@@ -591,7 +591,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
         session.discussionLog.push({
           id: 'ev-msg-' + Date.now(),
           timestamp: Date.now(),
-          participantName: 'Facilitator Intelligence',
+          participantName: 'Range Master',
           roleTitle: 'Exercise Control',
           teamId: 'tech',
           message: `NEW EVIDENCE RELEASED: Evidence Packet "${releaseEvidenceId}" is now unsealed for all teams.`,
@@ -603,7 +603,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
     case 'emergency_halt':
       session.status = 'emergency_halt';
       session.isClockRunning = false;
-      session.haltReason = haltReason || 'FACILITATOR INITIATED REAL-WORLD INCIDENT STOP. THIS IS AN EXERCISE STOP.';
+      session.haltReason = haltReason || 'RANGE MASTER INITIATED REAL-WORLD INCIDENT STOP. THIS IS AN EXERCISE STOP.';
       session.discussionLog.push({
         id: 'halt-msg-' + Date.now(),
         timestamp: Date.now(),
@@ -638,7 +638,7 @@ app.post('/api/sessions/:code/evaluate', (req: Request, res: Response) => {
   const code = req.params.code.toUpperCase();
   const session = sessions[code];
   if (!session) return res.status(404).json({ error: 'Session not found.' });
-  if (!isHost(req, session)) return res.status(403).json({ error: 'Facilitator sign-in required.' });
+  if (!isHost(req, session)) return res.status(403).json({ error: 'Range Master sign-in required.' });
 
   const { evaluation } = req.body;
   if (evaluation) {

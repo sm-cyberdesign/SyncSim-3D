@@ -101,8 +101,8 @@ const opt = (id: string, label: string, summary: string, impactScore: Impact, ti
 });
 const BADGE = '[Scripted Simulation Content]';
 const raven = (timestamp: string, text: string): AgentDialogue => ({
-  agentId: 'raven', agentName: `RAVEN (${THREAT_ACTOR} intel)`, roleTitle: 'Threat actor moves · facilitator only', badgeColor: '#e11d48',
-  timestamp, text, scriptedBadge: BADGE, metadataNotice: 'Facilitator only: adversary intel', isFacilitatorOnly: true,
+  agentId: 'raven', agentName: `RAVEN (${THREAT_ACTOR} intel)`, roleTitle: 'Threat actor moves · Range Master only', badgeColor: '#e11d48',
+  timestamp, text, scriptedBadge: BADGE, metadataNotice: 'Range Master only: adversary intel', isFacilitatorOnly: true,
 });
 const sentinel = (timestamp: string, text: string): AgentDialogue => ({
   agentId: 'sentinel', agentName: 'SENTINEL (Security tooling)', roleTitle: 'EDR, SIEM and OT monitoring', badgeColor: '#06b6d4',

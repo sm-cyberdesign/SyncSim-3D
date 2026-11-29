@@ -214,7 +214,7 @@ export const ExerciseController: React.FC<ExerciseControllerProps> = ({
             <button
               onClick={onOpenFacilitator}
               className="px-3 py-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 border border-amber-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Open Facilitator Guide & Evidence Injection"
+              title="Open Range Master Guide & Evidence Injection"
             >
               <Shield className="w-3.5 h-3.5 text-amber-400" />
               <span>Director Guide</span>

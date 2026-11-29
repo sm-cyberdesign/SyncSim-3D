@@ -251,7 +251,7 @@ export const ExerciseFlowGuideModal: React.FC<ExerciseFlowGuideModalProps> = ({
                     <span className="text-[11px] text-rose-300">BLACK CURRENT Adversary AI Telemetry</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-snug">
-                    Facilitator-only intelligence revealing how the threat actor utilizes generative techniques for spearphishing and credential evasion. Players observe only unexplained anomalies and log footprints.
+                    Range Master-only intelligence revealing how the threat actor utilizes generative techniques for spearphishing and credential evasion. Players observe only unexplained anomalies and log footprints.
                   </p>
                 </div>
               </div>
