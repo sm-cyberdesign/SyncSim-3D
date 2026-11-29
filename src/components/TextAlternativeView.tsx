@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SCENARIO_INJECT_PARTS } from '../data/linePressureScenario';
 import React from 'react';
 import {
   X,
@@ -41,7 +42,7 @@ export const TextAlternativeView: React.FC<TextAlternativeViewProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Accessible Text Alternative View for Operation Silent Ledger"
+      aria-label="Accessible Text Alternative View for Line Pressure"
       className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md overflow-y-auto p-4 md:p-8 text-slate-100 font-sans"
     >
       <div className="max-w-4xl mx-auto space-y-6">
@@ -50,11 +51,11 @@ export const TextAlternativeView: React.FC<TextAlternativeViewProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold text-white">
-                SyncSim 3D · Operation Silent Ledger (Accessible Text Alternative)
+                SyncSim 3D · Line Pressure (Accessible Text Alternative)
               </h1>
               <span className="text-slate-500 text-sm">·</span>
               <span className="text-xs text-cyan-400 font-medium">
-                Meridian Trust Financial
+                Coastline Fuel Pipeline Co.
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -75,7 +76,7 @@ export const TextAlternativeView: React.FC<TextAlternativeViewProps> = ({
         <section aria-labelledby="current-inject-title" className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-xs font-mono font-bold text-cyan-400 uppercase">
-              Part {currentInject.partIndex + 1} of 15 (Inject {currentInject.id})
+              Part {currentInject.partIndex + 1} of {SCENARIO_INJECT_PARTS.length} (Inject {currentInject.id})
             </span>
             <span className="text-xs text-slate-400">
               Simulated Date/Time: <strong>{currentInject.simulatedDateTime}</strong> ({currentInject.incidentDate})
@@ -122,7 +123,7 @@ export const TextAlternativeView: React.FC<TextAlternativeViewProps> = ({
         {/* 4 Banking Tiers Status */}
         <section aria-labelledby="banking-tiers-heading" className="space-y-3">
           <h2 id="banking-tiers-heading" className="text-base font-bold text-white uppercase tracking-wider">
-            Meridian Trust Financial — 4 Operational Tiers
+            Coastline Fuel Pipeline Co. — 4 Operational Tiers
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

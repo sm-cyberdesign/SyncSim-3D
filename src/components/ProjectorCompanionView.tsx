@@ -20,7 +20,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { TabletopSessionState, EXERCISE_TEAMS } from '../types/multiplayer';
-import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/silentLedgerScenario';
+import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import { getJoinUrl } from '../utils/multiplayerClient';
 import { ViewportCanvas } from './ViewportCanvas';
 import { INITIAL_PARAMETERS, INITIAL_COLLABORATORS, INITIAL_ANNOTATIONS } from '../data/simulationData';
@@ -42,9 +42,8 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
 
   // Connected players count & grouping
   const participantsList = Object.values(session.participants || {});
-  const execPlayers = participantsList.filter((p) => p.teamId === 'executive');
-  const techPlayers = participantsList.filter((p) => p.teamId === 'technical');
-  const bizPlayers = participantsList.filter((p) => p.teamId === 'business');
+  const execPlayers = participantsList.filter((p) => p.teamId === 'tech');
+  const techPlayers = participantsList.filter((p) => p.teamId === 'security');
 
   // Decision status for current inject
   const currentDecision = session.decisions?.[currentPart.id];
@@ -76,10 +75,10 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
             </div>
             <div>
               <div className="text-xs font-mono uppercase tracking-widest text-amber-400 font-semibold">
-                Meridian Trust Financial
+                Coastline Fuel Pipeline Co.
               </div>
               <div className="text-sm font-bold text-white tracking-wide">
-                Operation Silent Ledger • Big Screen Command Display
+                Line Pressure • Big Screen Command Display
               </div>
             </div>
           </div>
@@ -124,15 +123,15 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
             {/* Left: Huge Title & Scenario Briefing */}
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono uppercase tracking-wider">
-                <span>Multiplayer Cybersecurity Tabletop • Revision 6</span>
+                <span>Savio TTX MVP • 2 command centers + AI bots</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight leading-none font-sans">
-                OPERATION SILENT LEDGER
+                LINE PRESSURE
               </h1>
 
               <p className="text-xl sm:text-2xl text-slate-300 font-light leading-relaxed">
-                A critical third-party vendor has been breached. Glass Heron is probing the core banking perimeter.
+                A maintenance vendor account has been breached. Black Current is moving toward the pipeline operations network.
               </p>
 
               {/* Waiting Status Bar */}
@@ -150,58 +149,40 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
 
               {/* Team Readiness Cards */}
               <div className="grid grid-cols-3 gap-4 pt-2">
-                {/* Executive Team */}
-                <div className="p-4 rounded-xl bg-purple-950/40 border border-purple-800/50 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center space-x-1.5 text-purple-400 text-xs font-mono font-bold uppercase">
-                      <Crown className="w-3.5 h-3.5" />
-                      <span>Executive</span>
-                    </span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-purple-900/60 text-purple-200">
-                      {execPlayers.length}/4
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-300 line-clamp-1">
-                    {execPlayers.length > 0
-                      ? execPlayers.map((p) => p.displayName).join(', ')
-                      : 'Awaiting leaders...'}
-                  </div>
-                </div>
-
-                {/* Technical Team */}
+                {/* Technical CC */}
                 <div className="p-4 rounded-xl bg-blue-950/40 border border-blue-800/50 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center space-x-1.5 text-blue-400 text-xs font-mono font-bold uppercase">
-                      <Shield className="w-3.5 h-3.5" />
-                      <span>Technical</span>
+                      <Crown className="w-3.5 h-3.5" />
+                      <span>Technical CC</span>
                     </span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-blue-900/60 text-blue-200">
-                      {techPlayers.length}/4
-                    </span>
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-blue-900/60 text-blue-200">{execPlayers.length}/4</span>
                   </div>
-                  <div className="text-xs text-slate-300 line-clamp-1">
-                    {techPlayers.length > 0
-                      ? techPlayers.map((p) => p.displayName).join(', ')
-                      : 'Awaiting responders...'}
-                  </div>
+                  <div className="text-xs text-slate-300 line-clamp-1">{execPlayers.length > 0 ? execPlayers.map((p) => p.displayName).join(', ') : 'Awaiting IT/OT players...'}</div>
                 </div>
 
-                {/* Business Team */}
-                <div className="p-4 rounded-xl bg-teal-950/40 border border-teal-800/50 space-y-2">
+                {/* Security CC */}
+                <div className="p-4 rounded-xl bg-cyan-950/40 border border-cyan-800/50 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center space-x-1.5 text-teal-400 text-xs font-mono font-bold uppercase">
+                    <span className="flex items-center space-x-1.5 text-cyan-400 text-xs font-mono font-bold uppercase">
+                      <Shield className="w-3.5 h-3.5" />
+                      <span>Security CC</span>
+                    </span>
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-200">{techPlayers.length}/4</span>
+                  </div>
+                  <div className="text-xs text-slate-300 line-clamp-1">{techPlayers.length > 0 ? techPlayers.map((p) => p.displayName).join(', ') : 'Awaiting security players...'}</div>
+                </div>
+
+                {/* AI bot rooms */}
+                <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-800/50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center space-x-1.5 text-amber-400 text-xs font-mono font-bold uppercase">
                       <Users className="w-3.5 h-3.5" />
-                      <span>Business</span>
+                      <span>AI bot rooms</span>
                     </span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-teal-900/60 text-teal-200">
-                      {bizPlayers.length}/4
-                    </span>
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-900/60 text-amber-200">5 ready</span>
                   </div>
-                  <div className="text-xs text-slate-300 line-clamp-1">
-                    {bizPlayers.length > 0
-                      ? bizPlayers.map((p) => p.displayName).join(', ')
-                      : 'Awaiting ops & PR...'}
-                  </div>
+                  <div className="text-xs text-slate-300 line-clamp-2">Crisis, Operations, Finance, Comms, Regulatory</div>
                 </div>
               </div>
             </div>
@@ -298,26 +279,26 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
               <div className="flex items-center space-x-2">
                 {/* Exec */}
                 <div className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono flex items-center space-x-1.5 ${
-                  execPlayers.length > 0 ? 'bg-purple-950/80 border-purple-700 text-purple-200' : 'bg-slate-950 border-slate-800 text-slate-500'
+                  execPlayers.length > 0 ? 'bg-blue-950/80 border-blue-700 text-blue-200' : 'bg-slate-950 border-slate-800 text-slate-500'
                 }`}>
-                  <Crown className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Executive</span>
+                  <Crown className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Technical</span>
                 </div>
 
                 {/* Tech */}
                 <div className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono flex items-center space-x-1.5 ${
-                  techPlayers.length > 0 ? 'bg-blue-950/80 border-blue-700 text-blue-200' : 'bg-slate-950 border-slate-800 text-slate-500'
+                  techPlayers.length > 0 ? 'bg-cyan-950/80 border-cyan-700 text-cyan-200' : 'bg-slate-950 border-slate-800 text-slate-500'
                 }`}>
-                  <Shield className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Technical</span>
+                  <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Security</span>
                 </div>
 
                 {/* Biz */}
                 <div className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono flex items-center space-x-1.5 ${
-                  bizPlayers.length > 0 ? 'bg-teal-950/80 border-teal-700 text-teal-200' : 'bg-slate-950 border-slate-800 text-slate-500'
+                  'bg-amber-950/80 border-amber-700 text-amber-200'
                 }`}>
-                  <Users className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Business</span>
+                  <Users className="w-3.5 h-3.5 text-amber-400" />
+                  <span>5 AI rooms</span>
                 </div>
               </div>
             </div>

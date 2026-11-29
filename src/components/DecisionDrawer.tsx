@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SCENARIO_INJECT_PARTS } from '../data/linePressureScenario';
 import React, { useState } from 'react';
 import {
   CheckSquare,
@@ -102,7 +103,7 @@ export const DecisionDrawer: React.FC<DecisionDrawerProps> = ({
               </h2>
               <span className="text-slate-500 text-xs">·</span>
               <span className="text-[11px] font-mono tabular-nums text-emerald-400">
-                {totalDecisionsCount} of 15 Decided
+                {totalDecisionsCount} of {SCENARIO_INJECT_PARTS.length} Decided
               </span>
             </div>
             <p className="text-[11px] text-slate-400">Tabletop governance actions & accountability</p>
@@ -286,7 +287,7 @@ export const DecisionDrawer: React.FC<DecisionDrawerProps> = ({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Exercise Timeline ({totalDecisionsCount} of 15 Decided)
+                Exercise Timeline ({totalDecisionsCount} of {SCENARIO_INJECT_PARTS.length} Decided)
               </span>
 
               <button

@@ -35,7 +35,7 @@ import {
   TeamId,
   HumanRoleDefinition,
 } from '../types/multiplayer';
-import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/silentLedgerScenario';
+import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import {
   joinSessionRoleApi,
   leaveSessionRoleApi,
@@ -66,7 +66,7 @@ export function ParticipantInterface({
   // Onboarding step tracking: 1: name, 2: team, 3: role, 4: summary & ready
   const [onboardingStep, setOnboardingStep] = useState<number>(1);
   const [displayName, setDisplayName] = useState('');
-  const [selectedTeamId, setSelectedTeamId] = useState<TeamId>('executive');
+  const [selectedTeamId, setSelectedTeamId] = useState<TeamId>('tech');
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [isReady, setIsReady] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -272,7 +272,7 @@ export function ParticipantInterface({
             <Building2 className="w-5 h-5 text-amber-400" />
             <div>
               <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
-                Meridian Trust Financial
+                Coastline Fuel Pipeline Co.
               </div>
               <div className="text-xs text-white font-medium">Participant Onboarding</div>
             </div>
@@ -330,7 +330,7 @@ export function ParticipantInterface({
             <div className="space-y-5">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">
-                  Welcome to Operation Silent Ledger
+                  Welcome to Line Pressure
                 </h2>
                 <p className="text-sm text-slate-400 mt-1">
                   Enter your name or callsign to appear in team communications and decision logs.
@@ -381,79 +381,62 @@ export function ParticipantInterface({
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Choose Your Team</h2>
                 <p className="text-sm text-slate-400 mt-1">
-                  Three teams cooperate to defend Meridian Trust Financial. Select your focus area:
+                  Two command centers defend Coastline Fuel Pipeline Co. Select yours:
                 </p>
               </div>
 
               <div className="space-y-3 pt-2">
-                {/* Executive Crisis Team Card */}
+                {/* Technical (IT/OT) Command Center */}
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedTeamId('executive');
-                    setOnboardingStep(3);
-                  }}
-                  className="w-full text-left p-4 rounded-xl bg-purple-950/40 hover:bg-purple-900/50 border-2 border-purple-800 hover:border-purple-500 transition-all cursor-pointer min-h-[64px]"
-                >
-                  <div className="flex items-center space-x-3 mb-1.5">
-                    <div className="p-2 rounded-lg bg-purple-900/80 text-purple-300 border border-purple-700">
-                      <Crown className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-base font-bold text-white">Executive Crisis Team</div>
-                      <div className="text-xs font-mono text-purple-300">Governance & Disclosure</div>
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-300 pl-11">
-                    Governance, public statements, regulatory notifications (SEC/NYDFS), board escalation, and enterprise liquidity.
-                  </p>
-                </button>
-
-                {/* Technical Response Team Card */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedTeamId('technical');
+                    setSelectedTeamId('tech');
                     setOnboardingStep(3);
                   }}
                   className="w-full text-left p-4 rounded-xl bg-blue-950/40 hover:bg-blue-900/50 border-2 border-blue-800 hover:border-blue-500 transition-all cursor-pointer min-h-[64px]"
                 >
                   <div className="flex items-center space-x-3 mb-1.5">
                     <div className="p-2 rounded-lg bg-blue-900/80 text-blue-300 border border-blue-700">
-                      <Shield className="w-5 h-5" />
+                      <Crown className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-base font-bold text-white">Technical Response Team</div>
-                      <div className="text-xs font-mono text-blue-300">SOC & Infrastructure</div>
+                      <div className="text-base font-bold text-white">Technical (IT/OT) Command Center</div>
+                      <div className="text-xs font-mono text-blue-300">TECH · IT, identity, IT/OT boundary</div>
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 pl-11">
-                    Containment, forensics, isolation, threat eradication, Sentinel AI alert triage, and system restoration.
+                    Isolate systems, cut IT off from operations when needed, keep the company talking, and restore cleanly.
                   </p>
                 </button>
 
-                {/* Business & Communications Team Card */}
+                {/* Security Command Center */}
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedTeamId('business');
+                    setSelectedTeamId('security');
                     setOnboardingStep(3);
                   }}
-                  className="w-full text-left p-4 rounded-xl bg-teal-950/40 hover:bg-teal-900/50 border-2 border-teal-800 hover:border-teal-500 transition-all cursor-pointer min-h-[64px]"
+                  className="w-full text-left p-4 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border-2 border-cyan-800 hover:border-cyan-500 transition-all cursor-pointer min-h-[64px]"
                 >
                   <div className="flex items-center space-x-3 mb-1.5">
-                    <div className="p-2 rounded-lg bg-teal-900/80 text-teal-300 border border-teal-700">
-                      <Users className="w-5 h-5" />
+                    <div className="p-2 rounded-lg bg-cyan-900/80 text-cyan-300 border border-cyan-700">
+                      <Shield className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-base font-bold text-white">Business & Communications Team</div>
-                      <div className="text-xs font-mono text-teal-300">Payments & PR</div>
+                      <div className="text-base font-bold text-white">Security Command Center</div>
+                      <div className="text-xs font-mono text-cyan-300">SEC · detection, forensics, OT integrity</div>
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 pl-11">
-                    Branch operations, treasury wire clearing, customer communications, truth-sheet scripts, and payment networks.
+                    Find and scope the attack, keep evidence, judge whether operations are safe, and brief the Crisis CC.
                   </p>
                 </button>
+
+                {/* AI bot rooms (not selectable) */}
+                <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/60 text-xs text-amber-200">
+                  <div className="flex items-center gap-2 font-bold mb-1"><Users className="w-4 h-4" /> Played by AI bots</div>
+                  Crisis CC, Pipeline Operations, Finance &amp; Legal, Commercial &amp; Comms, and Government &amp; Regulatory. They send you hand-offs and ask for your recommendations.
+                </div>
               </div>
 
               <div className="pt-2">
@@ -610,7 +593,7 @@ export function ParticipantInterface({
         </main>
 
         <footer className="border-t border-slate-800/60 bg-slate-950 px-4 py-3 text-center text-xs text-slate-500 font-mono">
-          Meridian Trust Financial • Tabletop Multiplayer Onboarding
+          Coastline Fuel Pipeline Co. • Tabletop Multiplayer Onboarding
         </footer>
       </div>
     );
@@ -683,6 +666,44 @@ export function ParticipantInterface({
             </p>
           </div>
 
+          {/* Hand-off from the AI bot room for this inject */}
+          {(() => {
+            const handoff = currentPart.agentsOutput.find((a) => a.agentId === 'compass');
+            return handoff ? (
+              <div className="pt-2 border-t border-slate-800/80">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold mb-1">
+                  Hand-off from {handoff.agentName.replace(' (AI bot command center)', '')} · AI bot
+                </div>
+                <p className="text-xs text-amber-100/90 leading-relaxed bg-amber-950/30 border border-amber-900/60 rounded-lg p-2.5">{handoff.text}</p>
+              </div>
+            ) : null;
+          })()}
+
+          {/* Round steps: always shows where the player is and what happens next */}
+          <ol className="pt-2 border-t border-slate-800/80 grid grid-cols-3 gap-1.5 text-[11px]" aria-label="Steps in this round">
+            {[
+              { n: 1, label: 'Read', done: true, now: false },
+              { n: 2, label: 'Discuss & support', done: !!currentDecision, now: !currentDecision },
+              { n: 3, label: 'Lead submits', done: !!currentDecision, now: false },
+            ].map((step) => (
+              <li
+                key={step.n}
+                aria-current={step.now ? 'step' : undefined}
+                className={`rounded-lg px-2 py-1.5 border text-center ${
+                  step.now ? 'border-amber-500 bg-amber-950/50 text-amber-200 font-bold' : step.done ? 'border-emerald-800 bg-emerald-950/40 text-emerald-300' : 'border-slate-800 text-slate-400'
+                }`}
+              >
+                {step.done && !step.now ? '✓ ' : `${step.n}. `}
+                {step.label}
+              </li>
+            ))}
+          </ol>
+          <p className="text-[11px] text-slate-400 -mt-1">
+            {currentDecision
+              ? 'Done for this inject. Next: the AI rooms react and the facilitator releases the next inject.'
+              : 'Next: your lead submits one decision for your command center.'}
+          </p>
+
           {/* 2. What do I need to do? */}
           <div className="pt-2 border-t border-slate-800/80">
             <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold mb-1">
@@ -690,7 +711,7 @@ export function ParticipantInterface({
             </div>
             <p className="text-xs text-slate-200 leading-normal">
               {hasSubmissionAuthority
-                ? `As ${currentRoleDef?.title}, review team proposals and submit Meridian Trust's official action below.`
+                ? `As ${currentRoleDef?.title}, review team proposals and submit Coastline Fuel's official action below.`
                 : `Deliberate with your team. Tap to support or propose an action card for your team lead.`}
             </p>
           </div>
@@ -912,9 +933,8 @@ export function ParticipantInterface({
                   <div key={teamId} className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        {teamId === 'executive' && <Crown className="w-4 h-4 text-purple-400" />}
-                        {teamId === 'technical' && <Shield className="w-4 h-4 text-blue-400" />}
-                        {teamId === 'business' && <Users className="w-4 h-4 text-teal-400" />}
+                        {teamId === 'tech' && <Crown className="w-4 h-4 text-blue-400" />}
+                        {teamId === 'security' && <Shield className="w-4 h-4 text-cyan-400" />}
                         <span className="font-bold text-sm text-white">{team.name}</span>
                       </div>
                       <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
@@ -1167,7 +1187,7 @@ export function ParticipantInterface({
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col">
           <div className="h-14 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
             <div className="text-xs font-mono text-cyan-400 font-bold uppercase">
-              Meridian Trust 4-Tier Architecture
+              Coastline Fuel 4-Tier Architecture
             </div>
             <button
               onClick={() => setShow3DModal(false)}

@@ -7,6 +7,7 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import crypto from 'crypto';
 import {
   TabletopSessionState,
   ParticipantSession,
@@ -32,6 +33,20 @@ const sessions: Record<string, TabletopSessionState> = {};
 const sseClients: Record<string, Response[]> = {};
 
 // Helper: Broadcast state update to all connected clients for a session
+/** Session state as players and the shared screen may see it: never includes the facilitator's host token. */
+function publicSession(session: TabletopSessionState): TabletopSessionState {
+  return { ...session, hostToken: '' };
+}
+
+/** Facilitator passcode. Set FACILITATOR_PASSCODE in the environment for any real session. */
+const FACILITATOR_PASSCODE = process.env.FACILITATOR_PASSCODE || 'savio-control';
+
+/** True when the request carries this session's host token (sent by the facilitator console). */
+function isHost(req: Request, session: TabletopSessionState): boolean {
+  const supplied = req.get('x-host-token') || '';
+  return supplied.length > 0 && supplied === session.hostToken;
+}
+
 function broadcastSessionState(sessionCode: string) {
   const code = sessionCode.toUpperCase();
   const session = sessions[code];
@@ -40,7 +55,7 @@ function broadcastSessionState(sessionCode: string) {
   const clients = sseClients[code] || [];
   const payload = JSON.stringify({
     type: 'SESSION_UPDATE',
-    session,
+    session: publicSession(session),
     serverTime: Date.now(),
   });
 
@@ -91,15 +106,15 @@ function generateCode(): string {
 
 // Helper to generate random tokens
 function generateToken(): string {
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
+  return crypto.randomBytes(18).toString('base64url');
 }
 
 // Initialize a default starter session for instant multiplayer demonstration
-const DEFAULT_CODE = 'SL-SILENT';
+const DEFAULT_CODE = 'LP-2026';
 sessions[DEFAULT_CODE] = {
   code: DEFAULT_CODE,
   createdAt: Date.now(),
-  hostToken: 'host_secret_default',
+  hostToken: 'host_' + generateToken(),
   status: 'lobby',
   currentPartIndex: 0,
   roundDurationSeconds: 600, // 10 minutes per inject
@@ -109,7 +124,7 @@ sessions[DEFAULT_CODE] = {
   roundDeadlineTimestamp: null,
   participants: {},
   claimedRoleTokens: {},
-  releasedEvidenceIds: ['ev-1.1-vpn', 'ev-1.1-crowdstrike'],
+  releasedEvidenceIds: [],
   proposals: [],
   decisions: {},
   discussionLog: [
@@ -118,8 +133,8 @@ sessions[DEFAULT_CODE] = {
       timestamp: Date.now(),
       participantName: 'CISO Tabletop Director',
       roleTitle: 'Exercise Facilitator',
-      teamId: 'executive',
-      message: 'Welcome to Operation Silent Ledger. Select your assigned team role in the lobby to begin.',
+      teamId: 'tech',
+      message: 'Welcome to Line Pressure. Join the Technical or Security command center; the other rooms are played by AI bots.',
       isSystemNotice: true,
     },
   ],
@@ -159,7 +174,7 @@ app.post('/api/sessions', (req: Request, res: Response) => {
     roundDeadlineTimestamp: null,
     participants: {},
     claimedRoleTokens: {},
-    releasedEvidenceIds: ['ev-1.1-vpn', 'ev-1.1-crowdstrike'],
+    releasedEvidenceIds: [],
     proposals: [],
     decisions: {},
     discussionLog: [
@@ -168,7 +183,7 @@ app.post('/api/sessions', (req: Request, res: Response) => {
         timestamp: Date.now(),
         participantName: 'Exercise Control',
         roleTitle: 'Facilitator System',
-        teamId: 'executive',
+        teamId: 'tech',
         message: `Session ${code} initialized. Round duration set to ${Math.round(roundSeconds / 60)} minutes.`,
         isSystemNotice: true,
       },
@@ -184,7 +199,19 @@ app.post('/api/sessions', (req: Request, res: Response) => {
   };
 
   sessions[code] = newSession;
-  res.status(201).json({ code, hostToken, session: newSession });
+  res.status(201).json({ code, hostToken, session: publicSession(newSession) });
+});
+
+// Facilitator sign-in: exchanges the passcode for this session's host token.
+app.post('/api/sessions/:code/host-auth', (req: Request, res: Response) => {
+  const code = req.params.code.toUpperCase();
+  const session = sessions[code];
+  if (!session) return res.status(404).json({ error: 'Session not found.' });
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
+  if (!passcode || passcode !== FACILITATOR_PASSCODE) {
+    return res.status(401).json({ error: 'Invalid facilitator passcode.' });
+  }
+  res.json({ hostToken: session.hostToken });
 });
 
 // 2. Get current session state
@@ -194,7 +221,7 @@ app.get('/api/sessions/:code', (req: Request, res: Response) => {
   if (!session) {
     return res.status(404).json({ error: `Session ${code} not found.` });
   }
-  res.json({ session, serverTime: Date.now() });
+  res.json({ session: publicSession(session), serverTime: Date.now() });
 });
 
 // 3. Atomic role reservation & join
@@ -218,7 +245,7 @@ app.post('/api/sessions/:code/join', (req: Request, res: Response) => {
       success: true,
       token: existingToken,
       participant: existing,
-      session,
+      session: publicSession(session),
     });
   }
 
@@ -282,7 +309,7 @@ app.post('/api/sessions/:code/join', (req: Request, res: Response) => {
     success: true,
     token,
     participant,
-    session,
+    session: publicSession(session),
   });
 });
 
@@ -357,7 +384,7 @@ app.post('/api/sessions/:code/propose', (req: Request, res: Response) => {
   });
 
   broadcastSessionState(code);
-  res.status(201).json({ success: true, proposal, session });
+  res.status(201).json({ success: true, proposal, session: publicSession(session) });
 });
 
 // 7. Upvote a proposal
@@ -444,7 +471,7 @@ app.post('/api/sessions/:code/submit', (req: Request, res: Response) => {
   });
 
   broadcastSessionState(code);
-  res.json({ success: true, decision, session });
+  res.json({ success: true, decision, session: publicSession(session) });
 });
 
 // 9. Cross-Team Approval
@@ -479,7 +506,7 @@ app.post('/api/sessions/:code/approve', (req: Request, res: Response) => {
   });
 
   broadcastSessionState(code);
-  res.json({ success: true, decision, session });
+  res.json({ success: true, decision, session: publicSession(session) });
 });
 
 // 10. Post a message to discussion log
@@ -515,6 +542,8 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
   const session = sessions[code];
   if (!session) return res.status(404).json({ error: 'Session not found.' });
 
+  if (!isHost(req, session)) return res.status(403).json({ error: 'Facilitator sign-in required.' });
+
   const { action, currentPartIndex, roundDurationMinutes, releaseEvidenceId, haltReason, extendSeconds } = req.body;
 
   switch (action) {
@@ -548,7 +577,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
       break;
 
     case 'set_part':
-      if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 14) {
+      if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 8) {
         session.currentPartIndex = currentPartIndex;
         session.roundElapsedSeconds = 0;
         session.isClockRunning = true;
@@ -564,7 +593,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
           timestamp: Date.now(),
           participantName: 'Facilitator Intelligence',
           roleTitle: 'Exercise Control',
-          teamId: 'executive',
+          teamId: 'tech',
           message: `NEW EVIDENCE RELEASED: Evidence Packet "${releaseEvidenceId}" is now unsealed for all teams.`,
           isSystemNotice: true,
         });
@@ -580,7 +609,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
         timestamp: Date.now(),
         participantName: 'EMERGENCY EXERCISE CONTROLLER',
         roleTitle: 'Host Console',
-        teamId: 'executive',
+        teamId: 'tech',
         message: `EMERGENCY EXERCISE HALT: ${session.haltReason}`,
         isSystemNotice: true,
       });
@@ -601,7 +630,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
   }
 
   broadcastSessionState(code);
-  res.json({ success: true, session });
+  res.json({ success: true, session: publicSession(session) });
 });
 
 // 12. Evaluator Score Update
@@ -609,6 +638,7 @@ app.post('/api/sessions/:code/evaluate', (req: Request, res: Response) => {
   const code = req.params.code.toUpperCase();
   const session = sessions[code];
   if (!session) return res.status(404).json({ error: 'Session not found.' });
+  if (!isHost(req, session)) return res.status(403).json({ error: 'Facilitator sign-in required.' });
 
   const { evaluation } = req.body;
   if (evaluation) {
@@ -640,7 +670,7 @@ app.get('/api/sessions/:code/stream', (req: Request, res: Response) => {
   // Send initial snapshot
   const initialPayload = JSON.stringify({
     type: 'SESSION_INIT',
-    session,
+    session: publicSession(session),
     serverTime: Date.now(),
   });
   res.write(`data: ${initialPayload}\n\n`);

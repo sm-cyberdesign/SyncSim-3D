@@ -106,21 +106,21 @@ export function QRJoinModal({
         {/* Roster Preview */}
         <div className="pt-3 border-t border-slate-800 text-xs space-y-2">
           <div className="flex items-center justify-between font-mono text-slate-400 text-[11px]">
-            <span>ROLES CLAIMED: {claimedCount} / 12</span>
-            <span>MERIDIAN TRUST FINANCIAL</span>
+            <span>ROLES CLAIMED: {claimedCount} / 8</span>
+            <span>COASTLINE FUEL PIPELINE CO.</span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center text-[10px] font-mono">
-            <div className="p-1.5 bg-purple-950/40 border border-purple-800 text-purple-300">
-              <Crown className="w-3 h-3 mx-auto mb-0.5" />
-              Executive ({Object.values(session.participants).filter((p) => p.teamId === 'executive').length})
-            </div>
             <div className="p-1.5 bg-blue-950/40 border border-blue-800 text-blue-300">
-              <Shield className="w-3 h-3 mx-auto mb-0.5" />
-              Technical ({Object.values(session.participants).filter((p) => p.teamId === 'technical').length})
+              <Crown className="w-3 h-3 mx-auto mb-0.5" />
+              Technical ({Object.values(session.participants).filter((p) => p.teamId === 'tech').length})
             </div>
-            <div className="p-1.5 bg-teal-950/40 border border-teal-800 text-teal-300">
+            <div className="p-1.5 bg-cyan-950/40 border border-cyan-800 text-cyan-300">
+              <Shield className="w-3 h-3 mx-auto mb-0.5" />
+              Security ({Object.values(session.participants).filter((p) => p.teamId === 'security').length})
+            </div>
+            <div className="p-1.5 bg-amber-950/40 border border-amber-800 text-amber-300">
               <Users className="w-3 h-3 mx-auto mb-0.5" />
-              Business ({Object.values(session.participants).filter((p) => p.teamId === 'business').length})
+              AI bots (5 rooms)
             </div>
           </div>
         </div>

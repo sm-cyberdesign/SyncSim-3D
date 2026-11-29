@@ -87,7 +87,7 @@ export const AnalyticsInspector: React.FC<AnalyticsInspectorProps> = ({
             <h2 className="text-xs font-bold text-white uppercase tracking-wider">
               Banking & Threat Telemetry
             </h2>
-            <p className="text-[10px] text-slate-400">Meridian Trust operational telemetry</p>
+            <p className="text-[10px] text-slate-400">Coastline Fuel operational telemetry</p>
           </div>
         </div>
 

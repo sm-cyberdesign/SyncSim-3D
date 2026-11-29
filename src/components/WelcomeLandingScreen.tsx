@@ -21,7 +21,7 @@ import {
 interface WelcomeLandingScreenProps {
   onJoinAsParticipant: (sessionCode: string) => void;
   onOpenProjector: (sessionCode: string) => void;
-  onOpenFacilitator: (passcode: string) => boolean;
+  onOpenFacilitator: (passcode: string, sessionCode: string) => Promise<boolean>;
   defaultSessionCode?: string;
 }
 
@@ -29,7 +29,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
   onJoinAsParticipant,
   onOpenProjector,
   onOpenFacilitator,
-  defaultSessionCode = 'SL-SILENT',
+  defaultSessionCode = 'LP-2026',
 }) => {
   const [sessionCode, setSessionCode] = useState(defaultSessionCode);
   const [showCodeInput, setShowCodeInput] = useState(false);
@@ -38,19 +38,19 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
   const [passcodeError, setPasscodeError] = useState<string | null>(null);
 
   const handleJoinClick = () => {
-    const code = sessionCode.trim().toUpperCase() || 'SL-SILENT';
+    const code = sessionCode.trim().toUpperCase() || 'LP-2026';
     onJoinAsParticipant(code);
   };
 
   const handleProjectorClick = () => {
-    const code = sessionCode.trim().toUpperCase() || 'SL-SILENT';
+    const code = sessionCode.trim().toUpperCase() || 'LP-2026';
     onOpenProjector(code);
   };
 
-  const handleFacilitatorSubmit = (e: React.FormEvent) => {
+  const handleFacilitatorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasscodeError(null);
-    const success = onOpenFacilitator(passcode.trim());
+    const success = await onOpenFacilitator(passcode.trim(), sessionCode.trim().toUpperCase() || 'LP-2026');
     if (!success) {
       setPasscodeError('Invalid facilitator passcode. Please verify with the exercise director.');
     } else {
@@ -69,7 +69,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
             </div>
             <div>
               <div className="text-xs font-mono uppercase tracking-widest text-amber-400 font-semibold">
-                Meridian Trust Financial
+                Coastline Fuel Pipeline Co.
               </div>
               <div className="text-[11px] text-slate-400">
                 Crisis Operations Center
@@ -92,18 +92,18 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
         {/* Incident Badge */}
         <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono uppercase tracking-wider mb-5 w-fit">
           <ShieldAlert className="w-3.5 h-3.5" />
-          <span>Exercise Level 1 Alert • Glass Heron Intrusion</span>
+          <span>Exercise Level 1 Alert • Black Current Intrusion</span>
         </div>
 
         {/* Title and Pitch */}
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight font-sans">
-          OPERATION SILENT LEDGER
+          LINE PRESSURE
         </h1>
         <p className="mt-2 text-lg sm:text-xl font-medium text-slate-300">
           A multiplayer cybersecurity crisis exercise.
         </p>
         <p className="mt-3 text-base sm:text-lg text-slate-400 leading-relaxed">
-          Your bank is under attack. Work together to lead its response.
+          Your pipeline company is under ransomware attack. Two command centers lead the technical response; AI bots run the other rooms.
         </p>
 
         {/* Session Code Card / Entry */}
@@ -124,7 +124,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
                 type="text"
                 value={sessionCode}
                 onChange={(e) => setSessionCode(e.target.value.toUpperCase())}
-                placeholder="e.g. SL-SILENT"
+                placeholder="e.g. LP-2026"
                 maxLength={12}
                 className="w-full px-4 py-3 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-lg tracking-widest uppercase focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 min-h-[44px]"
               />
@@ -158,17 +158,17 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
 
         {/* 3 Cooperating Teams Pill Preview */}
         <div className="mt-8 grid grid-cols-3 gap-2.5 text-center">
-          <div className="p-3 rounded-lg bg-purple-950/30 border border-purple-800/40">
-            <div className="text-[11px] font-mono uppercase text-purple-400 font-semibold">Executive</div>
-            <div className="text-xs text-slate-400 mt-0.5">Governance & Disclosure</div>
-          </div>
           <div className="p-3 rounded-lg bg-blue-950/30 border border-blue-800/40">
-            <div className="text-[11px] font-mono uppercase text-blue-400 font-semibold">Technical</div>
-            <div className="text-xs text-slate-400 mt-0.5">SOC & Containment</div>
+            <div className="text-[11px] font-mono uppercase text-blue-400 font-semibold">Technical CC</div>
+            <div className="text-xs text-slate-400 mt-0.5">IT, identity & IT/OT</div>
           </div>
-          <div className="p-3 rounded-lg bg-teal-950/30 border border-teal-800/40">
-            <div className="text-[11px] font-mono uppercase text-teal-400 font-semibold">Business</div>
-            <div className="text-xs text-slate-400 mt-0.5">Payments & Branches</div>
+          <div className="p-3 rounded-lg bg-cyan-950/30 border border-cyan-800/40">
+            <div className="text-[11px] font-mono uppercase text-cyan-400 font-semibold">Security CC</div>
+            <div className="text-xs text-slate-400 mt-0.5">Detection & forensics</div>
+          </div>
+          <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-800/40">
+            <div className="text-[11px] font-mono uppercase text-amber-400 font-semibold">AI bot rooms</div>
+            <div className="text-xs text-slate-400 mt-0.5">Crisis, Ops, Finance, Comms, Regulatory</div>
           </div>
         </div>
 
@@ -176,7 +176,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
         <div className="mt-6 flex items-start space-x-2 text-xs text-slate-500 leading-normal">
           <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
           <span>
-            Teams cooperate to contain the crisis. Designated decision-makers submit actions; peers propose and debate. Scripted simulation characters guide telemetry.
+            Two human command centers work together. AI bots play the Crisis, Operations, Finance, Communications and Regulatory rooms and send you hand-offs. Inspired by a real pipeline ransomware attack; company and people are fictional.
           </span>
         </div>
       </main>
@@ -185,9 +185,9 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
       <footer className="border-t border-slate-800/60 bg-slate-950 px-4 py-4 sm:px-6">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-mono">
           <div className="flex items-center space-x-3">
-            <span>Meridian Trust Financial Incident Response</span>
+            <span>Coastline Fuel Pipeline Co. Incident Response</span>
             <span>•</span>
-            <span>Revision 6 Scenario</span>
+            <span>MVP · Savio TTX</span>
           </div>
 
           <div>
@@ -223,13 +223,10 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="e.g. meridian-ciso"
+                  placeholder="Facilitator passcode"
                   autoFocus
                   className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
                 />
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                  Default passcode: <code className="text-slate-400">meridian-ciso</code>
-                </p>
               </div>
 
               {passcodeError && (

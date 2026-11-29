@@ -44,7 +44,7 @@ export const ExerciseFlowGuideModal: React.FC<ExerciseFlowGuideModalProps> = ({
         <div className="p-4 sm:p-5 border-b border-slate-800 flex items-start justify-between gap-4 bg-slate-950/60">
           <div>
             <div className="text-xs font-semibold text-cyan-400 uppercase tracking-wider mb-1">
-              Tabletop Exercise Architecture · Operation Silent Ledger
+              Tabletop Exercise Architecture · Line Pressure
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
               How the Exercise Works & User Flow
@@ -157,7 +157,7 @@ export const ExerciseFlowGuideModal: React.FC<ExerciseFlowGuideModalProps> = ({
           <div className="border-t border-slate-800 pt-5">
             <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
               <span className="text-cyan-400">02.</span>
-              <span>Meridian Trust Financial · 4 Infrastructure Tiers</span>
+              <span>Coastline Fuel Pipeline Co. · 4 Infrastructure Tiers</span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -248,7 +248,7 @@ export const ExerciseFlowGuideModal: React.FC<ExerciseFlowGuideModalProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-white">RAVEN</span>
-                    <span className="text-[11px] text-rose-300">GLASS HERON Adversary AI Telemetry</span>
+                    <span className="text-[11px] text-rose-300">BLACK CURRENT Adversary AI Telemetry</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-snug">
                     Facilitator-only intelligence revealing how the threat actor utilizes generative techniques for spearphishing and credential evasion. Players observe only unexplained anomalies and log footprints.
