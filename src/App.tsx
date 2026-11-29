@@ -61,6 +61,7 @@ import {
   subscribeToSession,
   getStoredSession,
   hostControlApi,
+  hostAuthApi,
 } from './utils/multiplayerClient';
 
 import {
@@ -481,16 +482,13 @@ export default function App() {
           setSessionCode(code);
           setActiveView('projector');
         }}
-        onOpenFacilitator={(passcode) => {
-          const clean = passcode.trim().toLowerCase();
-          if (clean === 'savio-control' || clean === activeSession.hostToken.toLowerCase() || clean === 'ciso' || clean === 'admin') {
-            try {
-              sessionStorage.setItem('mtf_facilitator_auth', 'true');
-            } catch {}
+        onOpenFacilitator={async (passcode, code) => {
+          const ok = await hostAuthApi(code, passcode.trim()).catch(() => false);
+          if (ok) {
+            setSessionCode(code);
             setActiveView('host');
-            return true;
           }
-          return false;
+          return ok;
         }}
       />
     );

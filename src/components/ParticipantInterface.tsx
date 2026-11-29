@@ -666,6 +666,44 @@ export function ParticipantInterface({
             </p>
           </div>
 
+          {/* Hand-off from the AI bot room for this inject */}
+          {(() => {
+            const handoff = currentPart.agentsOutput.find((a) => a.agentId === 'compass');
+            return handoff ? (
+              <div className="pt-2 border-t border-slate-800/80">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold mb-1">
+                  Hand-off from {handoff.agentName.replace(' (AI bot command center)', '')} · AI bot
+                </div>
+                <p className="text-xs text-amber-100/90 leading-relaxed bg-amber-950/30 border border-amber-900/60 rounded-lg p-2.5">{handoff.text}</p>
+              </div>
+            ) : null;
+          })()}
+
+          {/* Round steps: always shows where the player is and what happens next */}
+          <ol className="pt-2 border-t border-slate-800/80 grid grid-cols-3 gap-1.5 text-[11px]" aria-label="Steps in this round">
+            {[
+              { n: 1, label: 'Read', done: true, now: false },
+              { n: 2, label: 'Discuss & support', done: !!currentDecision, now: !currentDecision },
+              { n: 3, label: 'Lead submits', done: !!currentDecision, now: false },
+            ].map((step) => (
+              <li
+                key={step.n}
+                aria-current={step.now ? 'step' : undefined}
+                className={`rounded-lg px-2 py-1.5 border text-center ${
+                  step.now ? 'border-amber-500 bg-amber-950/50 text-amber-200 font-bold' : step.done ? 'border-emerald-800 bg-emerald-950/40 text-emerald-300' : 'border-slate-800 text-slate-400'
+                }`}
+              >
+                {step.done && !step.now ? '✓ ' : `${step.n}. `}
+                {step.label}
+              </li>
+            ))}
+          </ol>
+          <p className="text-[11px] text-slate-400 -mt-1">
+            {currentDecision
+              ? 'Done for this inject. Next: the AI rooms react and the facilitator releases the next inject.'
+              : 'Next: your lead submits one decision for your command center.'}
+          </p>
+
           {/* 2. What do I need to do? */}
           <div className="pt-2 border-t border-slate-800/80">
             <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold mb-1">

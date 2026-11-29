@@ -41,6 +41,8 @@ import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressure
 import {
   hostControlApi,
   evaluateSessionApi,
+  hostAuthApi,
+  getHostToken,
   getJoinUrl,
 } from '../utils/multiplayerClient';
 
@@ -58,7 +60,7 @@ export function HostFacilitatorConsole({
   // Host Passcode Protection
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('mtf_facilitator_auth') === 'true';
+      return getHostToken(session.code) !== '';
     } catch {
       return false;
     }
@@ -166,16 +168,13 @@ export function HostFacilitatorConsole({
 
   // Passcode verification gate
   if (!isAuthenticated) {
-    const handleLoginSubmit = (e: React.FormEvent) => {
+    const handleLoginSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
-      const code = passcodeInput.trim().toLowerCase();
-      if (code === 'savio-control' || code === session.hostToken.toLowerCase() || code === 'ciso' || code === 'admin') {
+      const ok = await hostAuthApi(session.code, passcodeInput.trim()).catch(() => false);
+      if (ok) {
         setIsAuthenticated(true);
-        try {
-          sessionStorage.setItem('mtf_facilitator_auth', 'true');
-        } catch {}
       } else {
-        setAuthError('Invalid facilitator passcode. Default is savio-control.');
+        setAuthError('Invalid facilitator passcode. Ask the exercise director.');
       }
     };
 
@@ -199,13 +198,10 @@ export function HostFacilitatorConsole({
                 type="password"
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="e.g. savio-control"
+                placeholder="Facilitator passcode"
                 autoFocus
                 className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
               />
-              <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                Default: <code className="text-slate-400">savio-control</code>
-              </p>
             </div>
 
             {authError && (

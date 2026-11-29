@@ -205,6 +205,29 @@ export async function postChatMessageApi(code: string, token: string, message: s
   });
 }
 
+const HOST_TOKEN_PREFIX = 'savio_host_token:';
+
+export function getHostToken(code: string): string {
+  try { return sessionStorage.getItem(HOST_TOKEN_PREFIX + code.toUpperCase()) || ''; } catch { return ''; }
+}
+
+export function clearHostToken(code: string): void {
+  try { sessionStorage.removeItem(HOST_TOKEN_PREFIX + code.toUpperCase()); } catch {}
+}
+
+/** Facilitator sign-in: the server checks the passcode and returns this session's host token. */
+export async function hostAuthApi(code: string, passcode: string): Promise<boolean> {
+  const res = await fetch(`/api/sessions/${encodeURIComponent(code)}/host-auth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode }),
+  });
+  if (!res.ok) return false;
+  const data = await res.json();
+  try { sessionStorage.setItem(HOST_TOKEN_PREFIX + code.toUpperCase(), data.hostToken); } catch {}
+  return true;
+}
+
 export async function hostControlApi(
   code: string,
   action: string,
@@ -212,7 +235,7 @@ export async function hostControlApi(
 ): Promise<{ success: boolean; session: TabletopSessionState }> {
   const res = await fetch(`/api/sessions/${encodeURIComponent(code)}/control`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-host-token': getHostToken(code) },
     body: JSON.stringify({ action, ...params }),
   });
   if (!res.ok) {
@@ -228,7 +251,7 @@ export async function evaluateSessionApi(
 ): Promise<{ success: boolean; evaluation: EvaluatorScore }> {
   const res = await fetch(`/api/sessions/${encodeURIComponent(code)}/evaluate`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-host-token': getHostToken(code) },
     body: JSON.stringify({ evaluation }),
   });
   return res.json();

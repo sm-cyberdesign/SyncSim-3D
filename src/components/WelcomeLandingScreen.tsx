@@ -21,7 +21,7 @@ import {
 interface WelcomeLandingScreenProps {
   onJoinAsParticipant: (sessionCode: string) => void;
   onOpenProjector: (sessionCode: string) => void;
-  onOpenFacilitator: (passcode: string) => boolean;
+  onOpenFacilitator: (passcode: string, sessionCode: string) => Promise<boolean>;
   defaultSessionCode?: string;
 }
 
@@ -47,10 +47,10 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
     onOpenProjector(code);
   };
 
-  const handleFacilitatorSubmit = (e: React.FormEvent) => {
+  const handleFacilitatorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasscodeError(null);
-    const success = onOpenFacilitator(passcode.trim());
+    const success = await onOpenFacilitator(passcode.trim(), sessionCode.trim().toUpperCase() || 'LP-2026');
     if (!success) {
       setPasscodeError('Invalid facilitator passcode. Please verify with the exercise director.');
     } else {
@@ -223,13 +223,10 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="e.g. savio-control"
+                  placeholder="Facilitator passcode"
                   autoFocus
                   className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
                 />
-                <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                  Default passcode: <code className="text-slate-400">savio-control</code>
-                </p>
               </div>
 
               {passcodeError && (
