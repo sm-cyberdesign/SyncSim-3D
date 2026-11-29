@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SCENARIO_INJECT_PARTS } from '../data/linePressureScenario';
 import React from 'react';
 import {
   ChevronLeft,
@@ -204,7 +205,7 @@ export const ExerciseController: React.FC<ExerciseControllerProps> = ({
             <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
             <span>Decisions</span>
             <span className="text-[11px] font-mono tabular-nums text-emerald-400">
-              ({totalDecisionsCount}/15)
+              ({totalDecisionsCount}/{SCENARIO_INJECT_PARTS.length})
             </span>
           </button>
 

@@ -20,39 +20,30 @@ export interface PhaseDefinition {
 export const OPERATION_PHASES: PhaseDefinition[] = [
   {
     phaseNumber: 1,
-    title: 'Infiltration & Stealth',
-    shortTitle: 'Infiltration',
+    title: 'Detect and Contain',
+    shortTitle: 'Detect',
     injectIds: ['1.1', '1.2', '1.3'],
     partIndices: [0, 1, 2],
-    timeframe: 'Day 1 · 02:00 – 07:30 EDT',
-    description: 'Vendor IT compromise via Apex Managed Services and stealth reconnaissance across core banking clusters.',
+    timeframe: 'Monday · 06:00 – 07:30 ET',
+    description: 'Vendor MFA fatigue, ransomware on enterprise IT, the IT/OT separation call and loss of email.',
   },
   {
     phaseNumber: 2,
-    title: 'Detection & Escalation',
-    shortTitle: 'Detection',
+    title: 'Stabilize Under Pressure',
+    shortTitle: 'Stabilize',
     injectIds: ['2.1', '2.2', '2.3', '2.4'],
     partIndices: [3, 4, 5, 6],
-    timeframe: 'Day 1 · 08:15 – 14:00 EDT',
-    description: 'SENTINEL SIEM alert correlation, COMPASS briefing lag, and Crisis Management Team declaration.',
+    timeframe: 'Monday · 07:30 – 09:00 ET',
+    description: 'Data theft, operate-reduce-or-shut-in confidence, clean backups and a pump station scare.',
   },
   {
     phaseNumber: 3,
-    title: 'Disruption & Extortion',
-    shortTitle: 'Disruption',
-    injectIds: ['3.1', '3.2', '3.3', '3.4'],
-    partIndices: [7, 8, 9, 10],
-    timeframe: 'Day 2 · 06:00 – 16:45 EDT',
-    description: 'Interbank Fedwire freeze, 185-branch ATM withdrawal surge, and $15M ransomware ultimatum.',
-  },
-  {
-    phaseNumber: 4,
-    title: 'Recovery & Governance',
-    shortTitle: 'Recovery',
-    injectIds: ['4.1A', '4.1B', '4.2', '4.3'],
-    partIndices: [11, 12, 13, 14],
-    timeframe: 'Day 3 – Day 4 · 08:00 – 18:30 EDT',
-    description: 'Air-gapped backup restoration, cash logistics dispatch, credential eradication, and SEC 8-K disclosure.',
+    title: 'Restart and Learn',
+    shortTitle: 'Restart',
+    injectIds: ['3.1', '3.2'],
+    partIndices: [7, 8],
+    timeframe: 'Wednesday (Day 3) · 09:00 – 10:00 ET',
+    description: 'Persistence in the rebuild, the leak, and the board debrief from the decision log.',
   },
 ];
 
@@ -90,7 +81,7 @@ export const PhaseStepIndicator: React.FC<PhaseStepIndicatorProps> = ({
   return (
     <div
       className={`relative flex items-center bg-slate-900/95 border border-slate-800 rounded-xl px-2.5 py-1.5 shadow-xl shadow-black/60 text-xs ${className}`}
-      aria-label="Operation Silent Ledger 4-Phase Progress Indicator"
+      aria-label="Line Pressure 4-Phase Progress Indicator"
     >
       {/* Desktop & Tablet: 4-Phase Segmented Indicator */}
       <div className="hidden md:flex items-center gap-1.5 lg:gap-2">

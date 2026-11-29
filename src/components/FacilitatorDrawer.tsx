@@ -188,7 +188,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
         <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
           <div className="flex items-center gap-1.5 text-rose-300 font-bold text-xs uppercase tracking-wide">
             <Terminal className="w-4 h-4 text-rose-400" />
-            <span>Adversary Behind-the-Scenes (Glass Heron & Raven)</span>
+            <span>Adversary Behind-the-Scenes (Black Current & Raven)</span>
           </div>
           <p className="text-slate-300 leading-relaxed text-xs">
             {guidance.adversaryStrategy}

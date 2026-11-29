@@ -66,7 +66,7 @@ export const AIAgentsPanel: React.FC<AIAgentsPanelProps> = ({
     {
       id: 'raven',
       name: 'RAVEN',
-      role: isFacilitatorView ? 'Red Team Adversary (Glass Heron)' : 'Suspected Adversary AI Telemetry',
+      role: isFacilitatorView ? 'Red Team Adversary (Black Current)' : 'Suspected Adversary AI Telemetry',
       color: '#e11d48',
       icon: Bot,
       visibleInPlayerView: isFacilitatorView,
@@ -221,7 +221,7 @@ export const AIAgentsPanel: React.FC<AIAgentsPanelProps> = ({
           <div className="rounded-xl p-3.5 bg-slate-950/60 border border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-rose-400">
-                RAVEN · GLASS HERON Telemetry
+                RAVEN · BLACK CURRENT Telemetry
               </span>
               <span className="text-[11px] text-slate-400 font-mono">
                 Threat Actor Analytics

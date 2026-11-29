@@ -45,7 +45,7 @@ import {
   SCENARIO_INJECT_PARTS,
   EXERCISE_TIERS,
   MERIDIAN_ORG_LEVELS,
-} from './data/silentLedgerScenario';
+} from './data/linePressureScenario';
 import {
   INITIAL_PARAMETERS,
   INITIAL_COLLABORATORS,
@@ -94,7 +94,7 @@ export default function App() {
   const [sessionCode, setSessionCode] = useState<string>(() => {
     if (initialJoinParam) return initialJoinParam.toUpperCase();
     const stored = getStoredSession();
-    return stored.code || 'SL-SILENT';
+    return stored.code || 'LP-2026';
   });
 
   const [participantToken, setParticipantToken] = useState<string | null>(() => {
@@ -320,8 +320,8 @@ export default function App() {
   // Export audit log JSON
   const handleExportAuditLog = () => {
     const auditData = {
-      exerciseName: 'SyncSim 3D — Operation Silent Ledger',
-      organization: 'Meridian Trust Financial',
+      exerciseName: 'SyncSim 3D — Line Pressure',
+      organization: 'Coastline Fuel Pipeline Co.',
       sessionCode,
       exportedAt: new Date().toISOString(),
       currentPartIndex,
@@ -483,7 +483,7 @@ export default function App() {
         }}
         onOpenFacilitator={(passcode) => {
           const clean = passcode.trim().toLowerCase();
-          if (clean === 'meridian-ciso' || clean === activeSession.hostToken.toLowerCase() || clean === 'ciso' || clean === 'admin') {
+          if (clean === 'savio-control' || clean === activeSession.hostToken.toLowerCase() || clean === 'ciso' || clean === 'admin') {
             try {
               sessionStorage.setItem('mtf_facilitator_auth', 'true');
             } catch {}
@@ -652,35 +652,33 @@ export default function App() {
           <div className="flex items-center space-x-2 text-[11px]">
             <span
               className={`flex items-center space-x-1 px-1.5 py-0.5 border ${
-                Object.values(activeSession.participants).some((p) => p.teamId === 'executive')
-                  ? 'bg-purple-950 text-purple-300 border-purple-700'
-                  : 'bg-slate-950 text-slate-500 border-slate-800'
-              }`}
-            >
-              <Crown className="w-3 h-3 text-purple-400" />
-              <span>Exec</span>
-            </span>
-
-            <span
-              className={`flex items-center space-x-1 px-1.5 py-0.5 border ${
-                Object.values(activeSession.participants).some((p) => p.teamId === 'technical')
+                Object.values(activeSession.participants).some((p) => p.teamId === 'tech')
                   ? 'bg-blue-950 text-blue-300 border-blue-700'
                   : 'bg-slate-950 text-slate-500 border-slate-800'
               }`}
             >
-              <Shield className="w-3 h-3 text-blue-400" />
+              <Crown className="w-3 h-3 text-blue-400" />
               <span>Tech</span>
             </span>
 
             <span
               className={`flex items-center space-x-1 px-1.5 py-0.5 border ${
-                Object.values(activeSession.participants).some((p) => p.teamId === 'business')
-                  ? 'bg-teal-950 text-teal-300 border-teal-700'
+                Object.values(activeSession.participants).some((p) => p.teamId === 'security')
+                  ? 'bg-cyan-950 text-cyan-300 border-cyan-700'
                   : 'bg-slate-950 text-slate-500 border-slate-800'
               }`}
             >
-              <Users className="w-3 h-3 text-teal-400" />
-              <span>Biz</span>
+              <Shield className="w-3 h-3 text-cyan-400" />
+              <span>Sec</span>
+            </span>
+
+            <span
+              className={`flex items-center space-x-1 px-1.5 py-0.5 border ${
+                'bg-amber-950 text-amber-300 border-amber-700'
+              }`}
+            >
+              <Users className="w-3 h-3 text-amber-400" />
+              <span>5 AI rooms</span>
             </span>
           </div>
 
@@ -695,7 +693,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* Side Levels HUD (Meridian Trust 4 Tiers, Collapsible on Mobile/Tablet) */}
+      {/* Side Levels HUD (Coastline Fuel 4 Tiers, Collapsible on Mobile/Tablet) */}
       {!isCinematicMode && (
         <SideLevelsHUD
           levels={MERIDIAN_ORG_LEVELS}

@@ -1,6 +1,6 @@
 {
-  "name": "SyncSim 3D — Operation Silent Ledger",
-  "description": "Interactive 3D presentation and facilitator-controlled tabletop cybersecurity exercise for Meridian Trust Financial, featuring multi-tier infrastructure, 14 injects across 4 modules, and three specialized AI agent personas.",
+  "name": "SyncSim 3D — Line Pressure",
+  "description": "Interactive 3D presentation and facilitator-controlled tabletop cybersecurity exercise for Coastline Fuel Pipeline Co., MVP: two human command centers (Technical IT/OT and Security), five AI bot rooms, 9 injects across 3 modules, inspired by a real pipeline ransomware attack.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

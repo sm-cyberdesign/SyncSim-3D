@@ -95,7 +95,7 @@ function generateToken(): string {
 }
 
 // Initialize a default starter session for instant multiplayer demonstration
-const DEFAULT_CODE = 'SL-SILENT';
+const DEFAULT_CODE = 'LP-2026';
 sessions[DEFAULT_CODE] = {
   code: DEFAULT_CODE,
   createdAt: Date.now(),
@@ -118,8 +118,8 @@ sessions[DEFAULT_CODE] = {
       timestamp: Date.now(),
       participantName: 'CISO Tabletop Director',
       roleTitle: 'Exercise Facilitator',
-      teamId: 'executive',
-      message: 'Welcome to Operation Silent Ledger. Select your assigned team role in the lobby to begin.',
+      teamId: 'tech',
+      message: 'Welcome to Line Pressure. Join the Technical or Security command center; the other rooms are played by AI bots.',
       isSystemNotice: true,
     },
   ],
@@ -168,7 +168,7 @@ app.post('/api/sessions', (req: Request, res: Response) => {
         timestamp: Date.now(),
         participantName: 'Exercise Control',
         roleTitle: 'Facilitator System',
-        teamId: 'executive',
+        teamId: 'tech',
         message: `Session ${code} initialized. Round duration set to ${Math.round(roundSeconds / 60)} minutes.`,
         isSystemNotice: true,
       },
@@ -548,7 +548,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
       break;
 
     case 'set_part':
-      if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 14) {
+      if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 8) {
         session.currentPartIndex = currentPartIndex;
         session.roundElapsedSeconds = 0;
         session.isClockRunning = true;
@@ -564,7 +564,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
           timestamp: Date.now(),
           participantName: 'Facilitator Intelligence',
           roleTitle: 'Exercise Control',
-          teamId: 'executive',
+          teamId: 'tech',
           message: `NEW EVIDENCE RELEASED: Evidence Packet "${releaseEvidenceId}" is now unsealed for all teams.`,
           isSystemNotice: true,
         });
@@ -580,7 +580,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
         timestamp: Date.now(),
         participantName: 'EMERGENCY EXERCISE CONTROLLER',
         roleTitle: 'Host Console',
-        teamId: 'executive',
+        teamId: 'tech',
         message: `EMERGENCY EXERCISE HALT: ${session.haltReason}`,
         isSystemNotice: true,
       });

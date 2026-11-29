@@ -73,7 +73,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onResetView,
   activeView = 'shared_3d',
   onSelectView,
-  sessionCode = 'SL-SILENT',
+  sessionCode = 'LP-2026',
   connectedCount = 0,
   onOpenQRModal,
 }) => {
@@ -102,7 +102,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               </span>
               <span className="text-slate-500 text-xs hidden sm:inline">·</span>
               <span className="text-xs font-medium text-cyan-400 whitespace-nowrap hidden sm:inline">
-                Operation Silent Ledger
+                Line Pressure
               </span>
             </div>
             <div className="text-[10px] text-slate-400 leading-tight flex items-center gap-1.5 whitespace-nowrap font-mono">

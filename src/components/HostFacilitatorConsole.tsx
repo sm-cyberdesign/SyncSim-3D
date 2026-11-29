@@ -37,7 +37,7 @@ import {
   EvaluatorScore,
   TeamId,
 } from '../types/multiplayer';
-import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/silentLedgerScenario';
+import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import {
   hostControlApi,
   evaluateSessionApi,
@@ -134,8 +134,8 @@ export function HostFacilitatorConsole({
   // Export After-Action Report (AAR)
   const handleExportAAR = () => {
     const aarData = {
-      exerciseName: 'SyncSim 3D — Operation Silent Ledger',
-      institution: 'Meridian Trust Financial',
+      exerciseName: 'SyncSim 3D — Line Pressure',
+      institution: 'Coastline Fuel Pipeline Co.',
       sessionCode: session.code,
       timestamp: new Date().toISOString(),
       totalDurationSeconds: session.totalElapsedSeconds,
@@ -169,13 +169,13 @@ export function HostFacilitatorConsole({
     const handleLoginSubmit = (e: React.FormEvent) => {
       e.preventDefault();
       const code = passcodeInput.trim().toLowerCase();
-      if (code === 'meridian-ciso' || code === session.hostToken.toLowerCase() || code === 'ciso' || code === 'admin') {
+      if (code === 'savio-control' || code === session.hostToken.toLowerCase() || code === 'ciso' || code === 'admin') {
         setIsAuthenticated(true);
         try {
           sessionStorage.setItem('mtf_facilitator_auth', 'true');
         } catch {}
       } else {
-        setAuthError('Invalid facilitator passcode. Default is meridian-ciso.');
+        setAuthError('Invalid facilitator passcode. Default is savio-control.');
       }
     };
 
@@ -199,12 +199,12 @@ export function HostFacilitatorConsole({
                 type="password"
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="e.g. meridian-ciso"
+                placeholder="e.g. savio-control"
                 autoFocus
                 className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
               />
               <p className="text-[11px] text-slate-500 mt-1 font-mono">
-                Default: <code className="text-slate-400">meridian-ciso</code>
+                Default: <code className="text-slate-400">savio-control</code>
               </p>
             </div>
 
@@ -264,7 +264,7 @@ export function HostFacilitatorConsole({
               </span>
             </div>
             <h1 className="text-sm font-semibold text-white">
-              Meridian Trust Financial — Operation Silent Ledger Tabletop
+              Coastline Fuel Pipeline Co. — Line Pressure Tabletop
             </h1>
           </div>
         </div>
@@ -379,7 +379,7 @@ export function HostFacilitatorConsole({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <span className="px-2 py-0.5 bg-blue-900/60 text-blue-300 font-mono text-xs font-semibold border border-blue-700">
-                      Inject {currentPart.id} ({session.currentPartIndex + 1}/15)
+                      Inject {currentPart.id} ({session.currentPartIndex + 1}/{SCENARIO_INJECT_PARTS.length})
                     </span>
                     <span className="text-xs text-slate-400 font-mono">
                       Module {currentPart.moduleNumber}: {currentPart.moduleTitle}
@@ -487,12 +487,12 @@ export function HostFacilitatorConsole({
                   </button>
 
                   <div className="text-xs font-mono text-slate-400">
-                    Step {session.currentPartIndex + 1} of 15
+                    Step {session.currentPartIndex + 1} of {SCENARIO_INJECT_PARTS.length}
                   </div>
 
                   <button
                     onClick={() => handleControl('set_part', { currentPartIndex: Math.min(14, session.currentPartIndex + 1) })}
-                    disabled={session.currentPartIndex === 14 || isLoading}
+                    disabled={session.currentPartIndex === SCENARIO_INJECT_PARTS.length - 1 || isLoading}
                     className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs border border-blue-400 cursor-pointer"
                   >
                     <span>Next Inject</span>
@@ -625,7 +625,7 @@ export function HostFacilitatorConsole({
                   Cooperating Human Teams & Roles
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Meridian Trust Financial organizational crisis roles. Participants select an available role. Simulated AI characters (Raven, Sentinel, Compass) are strictly non-selectable.
+                  Coastline Fuel Pipeline Co. organizational crisis roles. Participants select an available role. Simulated AI characters (Raven, Sentinel, Compass) are strictly non-selectable.
                 </p>
               </div>
               <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 border border-emerald-800">
@@ -642,9 +642,8 @@ export function HostFacilitatorConsole({
                 >
                   <div className="p-3 bg-slate-900/90 border-b border-slate-800">
                     <div className="flex items-center space-x-2">
-                      {team.id === 'executive' && <Crown className="w-4 h-4 text-purple-400" />}
-                      {team.id === 'technical' && <Shield className="w-4 h-4 text-blue-400" />}
-                      {team.id === 'business' && <Users className="w-4 h-4 text-teal-400" />}
+                      {team.id === 'tech' && <Crown className="w-4 h-4 text-blue-400" />}
+                      {team.id === 'security' && <Shield className="w-4 h-4 text-cyan-400" />}
                       <h3 className="text-xs font-bold text-white uppercase">{team.name}</h3>
                     </div>
                     <p className="text-[11px] text-slate-400 mt-1">{team.subtitle}</p>
@@ -793,7 +792,7 @@ export function HostFacilitatorConsole({
                 <span>CONFIDENTIAL FACILITATOR INTELLIGENCE — NOT FOR PLAYERS</span>
               </div>
               <p className="text-slate-300">
-                Adversary tactics (Glass Heron & Raven AI), deliberate cognitive traps, probing questions, and regulatory compliance tripwires for Inject {currentPart.id}.
+                Adversary tactics (Black Current & Raven AI), deliberate cognitive traps, probing questions, and regulatory compliance tripwires for Inject {currentPart.id}.
               </p>
             </div>
 
@@ -801,7 +800,7 @@ export function HostFacilitatorConsole({
               {/* Adversary Strategy */}
               <div className="p-4 bg-slate-900 border border-slate-800 space-y-2">
                 <h4 className="font-mono text-amber-400 font-semibold uppercase">
-                  Raven / Glass Heron Maneuvers
+                  Raven / Black Current Maneuvers
                 </h4>
                 <p className="text-slate-300 leading-relaxed">
                   {currentPart.facilitatorGuidance.adversaryStrategy}

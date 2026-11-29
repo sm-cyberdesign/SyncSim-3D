@@ -39,7 +39,7 @@ export const SideLevelsHUD: React.FC<SideLevelsHUDProps> = ({
         isCollapsed ? '-translate-x-[calc(100%-30px)]' : 'translate-x-0'
       }`}
       style={{ width: 'min(310px, calc(100vw - 32px))' }}
-      aria-label="Meridian Trust Financial Infrastructure Tiers"
+      aria-label="Coastline Fuel Pipeline Co. Infrastructure Tiers"
     >
       {/* Container Card */}
       <div className="bg-slate-900/98 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden flex flex-col text-slate-100 backdrop-blur-md">
@@ -49,7 +49,7 @@ export const SideLevelsHUD: React.FC<SideLevelsHUDProps> = ({
             <h2 className="text-xs font-bold text-white tracking-tight uppercase">
               Infrastructure Tiers
             </h2>
-            <p className="text-[11px] text-slate-400">Meridian Trust operational levels</p>
+            <p className="text-[11px] text-slate-400">Coastline Fuel operational levels</p>
           </div>
 
           <button

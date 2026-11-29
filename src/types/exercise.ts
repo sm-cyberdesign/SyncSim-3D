@@ -71,7 +71,7 @@ export interface DecisionRecord {
 }
 
 export interface FacilitatorGuidance {
-  adversaryStrategy: string; // Behind-the-scenes Glass Heron & Raven maneuvers
+  adversaryStrategy: string; // Behind-the-scenes Black Current & Raven maneuvers
   probingQuestions: string[]; // Facilitator questions for table discussion
   deliberateTraps: string[]; // Traps players may fall into
   expectedDecisions: string[]; // Sound playbook responses
