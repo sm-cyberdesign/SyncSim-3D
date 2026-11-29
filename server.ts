@@ -587,6 +587,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
     case 'set_part':
       if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 8) {
         session.currentPartIndex = currentPartIndex;
+        if (session.status === 'lobby') session.status = 'active';
         session.roundElapsedSeconds = 0;
         session.isClockRunning = true;
         session.roundDeadlineTimestamp = Date.now() + session.roundDurationSeconds * 1000;

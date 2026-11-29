@@ -507,6 +507,16 @@ export function HostFacilitatorConsole({
                         <Pause className="w-3.5 h-3.5" />
                         <span>Pause</span>
                       </button>
+                    ) : session.status === 'lobby' ? (
+                      <button
+                        onClick={() => handleControl('start_exercise')}
+                        disabled={isLoading}
+                        className="flex-1 flex items-center justify-center space-x-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold border border-emerald-400 cursor-pointer"
+                        title="Start the exercise and the round 1 clock"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Start</span>
+                      </button>
                     ) : (
                       <button
                         onClick={() => handleControl('resume')}
