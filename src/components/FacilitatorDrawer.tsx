@@ -45,7 +45,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
     <aside
       className="fixed top-18 right-4 bottom-24 z-30 pointer-events-auto flex flex-col bg-slate-900/98 border border-amber-600/60 rounded-2xl shadow-2xl shadow-black/90 overflow-hidden text-slate-100 transition-all duration-300"
       style={{ width: 'min(500px, calc(100vw - 32px))' }}
-      aria-label="Facilitator Exercise Control & Secret Inject Guide"
+      aria-label="Range Master Exercise Control & Secret Inject Guide"
     >
       {/* Header */}
       <div className="p-4 border-b border-slate-800 bg-slate-950/70 flex items-center justify-between">
@@ -56,7 +56,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xs font-bold text-amber-300 uppercase tracking-wider">
-                Facilitator Control & Inject Guide
+                Range Master Control & Inject Guide
               </h2>
               <span className="text-slate-500 text-xs">·</span>
               <span className="text-[11px] text-amber-400 font-mono">
@@ -70,7 +70,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
         <button
           onClick={onClose}
           className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          title="Close Facilitator Panel"
+          title="Close Range Master Panel"
         >
           <X className="w-4 h-4" />
         </button>
@@ -78,7 +78,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
 
       {/* Production RBAC Architecture Notice */}
       <div className="px-4 py-2 bg-slate-950 border-b border-slate-800 text-[11px] text-slate-400 leading-tight">
-        <strong className="text-amber-400">Architecture Notice:</strong> In this client demonstration, facilitator privileges are simulated in the browser. In production enterprise exercises, facilitator controls and unreleased injects are strictly enforced via server-authoritative RBAC.
+        <strong className="text-amber-400">Architecture Notice:</strong> In this client demonstration, Range Master privileges are simulated in the browser. In production enterprise exercises, facilitator controls and unreleased injects are strictly enforced via server-authoritative RBAC.
       </div>
 
       {/* Content Body */}
@@ -215,7 +215,7 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
         <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
           <div className="flex items-center gap-1.5 text-cyan-300 font-bold text-xs uppercase tracking-wide">
             <HelpCircle className="w-4 h-4 text-cyan-400" />
-            <span>Facilitator Probing Discussion Questions</span>
+            <span>Range Master Probing Discussion Questions</span>
           </div>
           <ol className="space-y-1.5 text-slate-300 text-xs list-decimal list-inside">
             {guidance.probingQuestions.map((q, idx) => (

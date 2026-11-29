@@ -139,7 +139,7 @@ export const ProjectorCompanionView: React.FC<ProjectorCompanionViewProps> = ({
                 <div className="w-3.5 h-3.5 rounded-full bg-amber-400 animate-ping shrink-0" />
                 <div>
                   <div className="text-sm font-semibold text-white">
-                    Waiting for the facilitator to begin...
+                    Waiting for the Range Master to begin...
                   </div>
                   <div className="text-xs text-slate-400">
                     Join on your smartphone using the QR code. All roles will be briefed before the first decision round.

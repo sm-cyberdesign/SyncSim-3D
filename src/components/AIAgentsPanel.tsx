@@ -230,7 +230,7 @@ export const AIAgentsPanel: React.FC<AIAgentsPanelProps> = ({
 
             {isFacilitatorView ? (
               <p className="text-slate-300 leading-relaxed text-[11px]">
-                Facilitator Disclosure: Displays adversary deception techniques, Living-off-the-Land (LOLBins) persistence, and automated extortion staging.
+                Range Master Disclosure: Displays adversary deception techniques, Living-off-the-Land (LOLBins) persistence, and automated extortion staging.
               </p>
             ) : (
               <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-300 space-y-1">

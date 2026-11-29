@@ -52,7 +52,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
     setPasscodeError(null);
     const success = await onOpenFacilitator(passcode.trim(), sessionCode.trim().toUpperCase() || 'LP-2026');
     if (!success) {
-      setPasscodeError('Invalid facilitator passcode. Please verify with the exercise director.');
+      setPasscodeError('Invalid Range Master passcode. Please verify with the exercise director.');
     } else {
       setShowFacilitatorModal(false);
     }
@@ -196,19 +196,19 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
               className="inline-flex items-center space-x-1.5 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer py-1"
             >
               <Lock className="w-3 h-3" />
-              <span>Facilitator sign-in</span>
+              <span>Range Master sign-in</span>
             </button>
           </div>
         </div>
       </footer>
 
-      {/* Facilitator Sign-In Modal */}
+      {/* Range Master Sign-In Modal */}
       {showFacilitatorModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-sm w-full p-6 shadow-2xl">
             <div className="flex items-center space-x-2.5 text-amber-400 mb-2">
               <Lock className="w-5 h-5" />
-              <h3 className="font-bold text-white text-base">Facilitator Sign-In</h3>
+              <h3 className="font-bold text-white text-base">Range Master Sign-In</h3>
             </div>
             <p className="text-xs text-slate-400 mb-4">
               Enter the exercise director passcode to manage rounds, unseal evidence, and view hidden adversary intelligence.
@@ -217,13 +217,13 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
             <form onSubmit={handleFacilitatorSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-mono text-slate-300 mb-1">
-                  FACILITATOR PASSCODE
+                  RANGE MASTER PASSCODE
                 </label>
                 <input
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Facilitator passcode"
+                  placeholder="Range Master passcode"
                   autoFocus
                   className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
                 />

@@ -70,7 +70,7 @@ export function HostFacilitatorConsole({
 
   const [activeTab, setActiveTab] = useState<'control' | 'roster' | 'evidence' | 'intel' | 'evaluator'>('control');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [haltReasonInput, setHaltReasonInput] = useState('FACILITATOR INITIATED REAL-WORLD INCIDENT STOP. THIS IS AN EXERCISE STOP.');
+  const [haltReasonInput, setHaltReasonInput] = useState('RANGE MASTER INITIATED REAL-WORLD INCIDENT STOP. THIS IS AN EXERCISE STOP.');
   const [isHaltConfirmOpen, setIsHaltConfirmOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -174,7 +174,7 @@ export function HostFacilitatorConsole({
       if (ok) {
         setIsAuthenticated(true);
       } else {
-        setAuthError('Invalid facilitator passcode. Ask the exercise director.');
+        setAuthError('Invalid Range Master passcode. Ask the exercise director.');
       }
     };
 
@@ -183,7 +183,7 @@ export function HostFacilitatorConsole({
         <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-sm w-full p-6 shadow-2xl space-y-4">
           <div className="flex items-center space-x-2.5 text-amber-400">
             <Lock className="w-5 h-5" />
-            <h2 className="font-bold text-base text-white">Facilitator Passcode Gate</h2>
+            <h2 className="font-bold text-base text-white">Range Master Sign-In</h2>
           </div>
           <p className="text-xs text-slate-400">
             This console is reserved for the tabletop exercise director and evaluators.
@@ -198,7 +198,7 @@ export function HostFacilitatorConsole({
                 type="password"
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="Facilitator passcode"
+                placeholder="Range Master passcode"
                 autoFocus
                 className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-amber-400 min-h-[44px]"
               />
@@ -242,7 +242,7 @@ export function HostFacilitatorConsole({
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-xs uppercase tracking-wider text-amber-400 font-mono font-semibold">
-                Facilitator Control Console
+                Range Master Console
               </span>
               <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 font-mono border border-slate-700">
                 Code: {session.code}
@@ -278,7 +278,7 @@ export function HostFacilitatorConsole({
           <button
             onClick={() => setIsHaltConfirmOpen(true)}
             className="flex items-center space-x-1 px-2.5 py-1.5 bg-red-950 hover:bg-red-900 text-red-200 border border-red-700 text-xs font-mono font-semibold cursor-pointer transition-colors"
-            title="Facilitator Real-World Incident Stop"
+            title="Range Master Real-World Incident Stop"
           >
             <AlertOctagon className="w-3.5 h-3.5 text-red-400" />
             <span>EMERGENCY HALT</span>
@@ -292,7 +292,7 @@ export function HostFacilitatorConsole({
           <div className="flex items-center space-x-2 text-red-200 text-xs font-mono">
             <AlertOctagon className="w-4 h-4 text-red-400 animate-pulse" />
             <span className="font-bold">EXERCISE STOP ACTIVE:</span>
-            <span>{session.haltReason || 'Real-world incident or facilitator pause'}</span>
+            <span>{session.haltReason || 'Real-world incident or Range Master pause'}</span>
           </div>
           <button
             onClick={() => handleControl('resume')}
@@ -785,7 +785,7 @@ export function HostFacilitatorConsole({
             <div className="p-3 bg-red-950/40 border border-red-800 text-xs space-y-1">
               <div className="flex items-center space-x-2 text-red-400 font-mono font-semibold">
                 <AlertTriangle className="w-4 h-4" />
-                <span>CONFIDENTIAL FACILITATOR INTELLIGENCE — NOT FOR PLAYERS</span>
+                <span>CONFIDENTIAL RANGE MASTER INTELLIGENCE — NOT FOR PLAYERS</span>
               </div>
               <p className="text-slate-300">
                 Adversary tactics (Black Current & Raven AI), deliberate cognitive traps, probing questions, and regulatory compliance tripwires for Inject {currentPart.id}.

@@ -168,10 +168,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 ? 'bg-amber-600 text-white'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
-            title="Facilitator Control Console"
+            title="Range Master Console"
           >
             <Sliders className="w-3.5 h-3.5" />
-            <span>Facilitator</span>
+            <span>Range Master</span>
           </button>
         </div>
 
@@ -239,11 +239,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               ? 'bg-amber-500 text-slate-950 font-bold border-amber-400'
               : 'bg-slate-900/95 hover:bg-slate-800 text-slate-300 border-slate-800'
           }`}
-          title="Toggle Director / Facilitator Guidance & Evidence Controls"
+          title="Toggle Range Master Guidance & Evidence Controls"
         >
           <Shield className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{isFacilitatorView ? 'Facilitator View' : 'Player View'}</span>
-          <span className="sm:hidden">{isFacilitatorView ? 'Director' : 'Player'}</span>
+          <span className="hidden sm:inline">{isFacilitatorView ? 'Range Master View' : 'Player View'}</span>
+          <span className="sm:hidden">{isFacilitatorView ? 'Range Master' : 'Player'}</span>
         </button>
 
         {/* Accessible Non-3D Text Alternative View */}

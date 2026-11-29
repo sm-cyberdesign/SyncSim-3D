@@ -700,7 +700,7 @@ export function ParticipantInterface({
           </ol>
           <p className="text-[11px] text-slate-400 -mt-1">
             {currentDecision
-              ? 'Done for this inject. Next: the AI rooms react and the facilitator releases the next inject.'
+              ? 'Done for this inject. Next: the AI rooms react and the Range Master releases the next inject.'
               : 'Next: your lead submits one decision for your command center.'}
           </p>
 
@@ -997,7 +997,7 @@ export function ParticipantInterface({
             <div>
               <h2 className="text-base font-bold text-white">Unsealed Incident Evidence</h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Facilitator-released packets and simulated AI correlation feeds.
+                Range Master-released packets and simulated AI correlation feeds.
               </p>
             </div>
 
@@ -1069,7 +1069,7 @@ export function ParticipantInterface({
                 })
               ) : (
                 <div className="p-4 rounded-xl bg-slate-900/50 border border-dashed border-slate-800 text-xs text-slate-500 text-center">
-                  Awaiting evidence unsealing by the exercise facilitator.
+                  Awaiting evidence release by the Range Master.
                 </div>
               )}
             </div>
