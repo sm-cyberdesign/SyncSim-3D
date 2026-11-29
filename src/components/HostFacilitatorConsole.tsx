@@ -79,6 +79,7 @@ export function HostFacilitatorConsole({
   const [haltReasonInput, setHaltReasonInput] = useState('RANGE MASTER INITIATED REAL-WORLD INCIDENT STOP. THIS IS AN EXERCISE STOP.');
   const [isHaltConfirmOpen, setIsHaltConfirmOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Evaluator state
   const [evalScores, setEvalScores] = useState<EvaluatorScore>(
@@ -242,8 +243,44 @@ export function HostFacilitatorConsole({
       {/* Top Facilitator Header */}
       <header className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-8 h-8 bg-amber-500/20 text-amber-400 border border-amber-500/40">
-            <Sliders className="w-4 h-4" />
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={isMenuOpen}
+              title="Console menu"
+              className="flex items-center justify-center w-8 h-8 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 cursor-pointer transition-colors"
+            >
+              <Sliders className="w-4 h-4" />
+            </button>
+            {isMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} aria-hidden="true" />
+                <div role="menu" className="absolute left-0 top-10 z-50 w-64 bg-slate-900 border border-slate-700 shadow-xl text-xs">
+                  <div className="px-3 py-2 border-b border-slate-800 font-mono text-slate-400 space-y-0.5">
+                    <div>Session <span className="text-amber-400 font-semibold">{session.code}</span></div>
+                    <div>Round {session.currentPartIndex + 1} of {SCENARIO_INJECT_PARTS.length} · {session.status.replace('_', ' ')}</div>
+                    <div>Version v{APP_VERSION}</div>
+                  </div>
+                  <button role="menuitem" type="button" onClick={() => { handleCopyLink(); setIsMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-800 text-slate-200 cursor-pointer">
+                    {copiedLink ? 'Player join link copied' : 'Copy player join link'}
+                  </button>
+                  <button role="menuitem" type="button" onClick={() => { setActiveTab('control'); setIsMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-800 text-slate-200 cursor-pointer">
+                    Show join QR code
+                  </button>
+                  <button role="menuitem" type="button" onClick={() => { setActiveTab('roster'); setIsMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-800 text-slate-200 cursor-pointer">
+                    Players &amp; roles
+                  </button>
+                  <button role="menuitem" type="button" onClick={() => { setIsMenuOpen(false); onSwitchTo3D(); }} className="w-full text-left px-3 py-2 hover:bg-slate-800 text-slate-200 cursor-pointer">
+                    Open shared 3D display
+                  </button>
+                  <button role="menuitem" type="button" onClick={() => { setIsMenuOpen(false); clearHostToken(session.code); setIsAuthenticated(false); onSignOut?.(); }} className="w-full text-left px-3 py-2 border-t border-slate-800 hover:bg-slate-800 text-slate-200 cursor-pointer">
+                    Sign out
+                  </button>
+                </div>
+              </>
+            )}
           </div>
           <div>
             <div className="flex items-center space-x-2">
@@ -508,7 +545,7 @@ export function HostFacilitatorConsole({
                   </div>
 
                   <button
-                    onClick={() => handleControl('set_part', { currentPartIndex: Math.min(14, session.currentPartIndex + 1) })}
+                    onClick={() => handleControl('set_part', { currentPartIndex: Math.min(SCENARIO_INJECT_PARTS.length - 1, session.currentPartIndex + 1) })}
                     disabled={session.currentPartIndex === SCENARIO_INJECT_PARTS.length - 1 || isLoading}
                     className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs border border-blue-400 cursor-pointer"
                   >
