@@ -206,9 +206,10 @@ app.post('/api/sessions', (req: Request, res: Response) => {
 app.post('/api/sessions/:code/host-auth', (req: Request, res: Response) => {
   const code = req.params.code.toUpperCase();
   const session = sessions[code];
-  if (!session) return res.status(404).json({ error: 'Session not found.' });
-  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
-  if (!passcode || passcode !== FACILITATOR_PASSCODE) {
+  if (!session) return res.status(404).json({ error: `Session ${code} not found. Check the session code (default LP-2026).` });
+  // Case-insensitive so phone keyboards that capitalize the first letter still work.
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim().toLowerCase() : '';
+  if (!passcode || passcode !== FACILITATOR_PASSCODE.trim().toLowerCase()) {
     return res.status(401).json({ error: 'Invalid Range Master passcode.' });
   }
   res.json({ hostToken: session.hostToken });

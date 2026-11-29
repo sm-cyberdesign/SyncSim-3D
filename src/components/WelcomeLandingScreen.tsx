@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { lastHostAuthError } from '../utils/multiplayerClient';
 import React, { useState } from 'react';
 import {
   ShieldAlert,
@@ -52,7 +53,7 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
     setPasscodeError(null);
     const success = await onOpenFacilitator(passcode.trim(), sessionCode.trim().toUpperCase() || 'LP-2026');
     if (!success) {
-      setPasscodeError('Invalid Range Master passcode. Please verify with the exercise director.');
+      setPasscodeError(lastHostAuthError || 'Invalid Range Master passcode. Please verify with the exercise director.');
     } else {
       setShowFacilitatorModal(false);
     }

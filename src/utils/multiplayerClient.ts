@@ -215,15 +215,41 @@ export function clearHostToken(code: string): void {
   try { sessionStorage.removeItem(HOST_TOKEN_PREFIX + code.toUpperCase()); } catch {}
 }
 
-/** Facilitator sign-in: the server checks the passcode and returns this session's host token. */
+/** Why a Range Master sign-in failed, in words the person can act on. */
+export let lastHostAuthError = '';
+
+/** Range Master sign-in: the server checks the passcode and returns this session's host token. */
 export async function hostAuthApi(code: string, passcode: string): Promise<boolean> {
-  const res = await fetch(`/api/sessions/${encodeURIComponent(code)}/host-auth`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ passcode }),
-  });
-  if (!res.ok) return false;
-  const data = await res.json();
+  lastHostAuthError = '';
+  let res: Response;
+  try {
+    res = await fetch(`/api/sessions/${encodeURIComponent(code)}/host-auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode }),
+    });
+  } catch {
+    lastHostAuthError = 'Cannot reach the Savio server. Check your connection and try again.';
+    return false;
+  }
+  if (res.status === 404) {
+    const data = await res.json().catch(() => null);
+    lastHostAuthError = data?.error || `Session ${code} not found. Check the session code (default LP-2026).`;
+    return false;
+  }
+  if (res.status === 401) {
+    lastHostAuthError = 'Wrong Range Master passcode.';
+    return false;
+  }
+  if (!res.ok) {
+    lastHostAuthError = `Sign-in failed (server error ${res.status}). The published app may not include the Savio server.`;
+    return false;
+  }
+  const data = await res.json().catch(() => null);
+  if (!data?.hostToken) {
+    lastHostAuthError = 'Sign-in failed: the server did not answer as expected. The published app may be an older version.';
+    return false;
+  }
   try { sessionStorage.setItem(HOST_TOKEN_PREFIX + code.toUpperCase(), data.hostToken); } catch {}
   return true;
 }
