@@ -18,6 +18,7 @@ import {
   EXERCISE_TEAMS,
   TeamId,
 } from './src/types/multiplayer';
+import { APP_VERSION } from './src/version';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -149,6 +150,12 @@ sessions[DEFAULT_CODE] = {
 };
 
 // ======================== API ROUTES ========================
+
+// Which build is live? Open /api/version on the published link after publishing.
+const SERVER_STARTED_AT = new Date().toISOString();
+app.get('/api/version', (_req: Request, res: Response) => {
+  res.json({ version: APP_VERSION, serverStartedAt: SERVER_STARTED_AT });
+});
 
 // 1. Create a new exercise session
 app.post('/api/sessions', (req: Request, res: Response) => {

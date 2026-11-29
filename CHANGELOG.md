@@ -1,0 +1,11 @@
+# Savio (SyncSim-3D) release history
+
+The version number appears on the landing page footer, in the Range Master console header, and at `/api/version`.
+After you pull into Google AI Studio and publish, check that the live app shows the newest version below.
+
+| Version | Date | What changed |
+|---|---|---|
+| 0.4.0 | 2026-11-29 | Version number shown in the app and at `/api/version`. |
+| 0.3.0 | 2026-11-29 | Range Master sign-in accepts any capitalization and explains why sign-in failed. |
+| 0.2.0 | 2026-11-29 | "Facilitator" renamed to "Range Master"; Sign out button added to the console. |
+| 0.1.0 | 2026-11-29 | MVP: Line Pressure scenario, Tech and Security command centers, AI bot rooms, secured Range Master controls. |

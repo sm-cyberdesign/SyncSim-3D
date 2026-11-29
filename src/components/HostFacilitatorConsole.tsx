@@ -38,6 +38,7 @@ import {
   TeamId,
 } from '../types/multiplayer';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
+import { APP_VERSION } from '../version';
 import {
   hostControlApi,
   evaluateSessionApi,
@@ -251,6 +252,9 @@ export function HostFacilitatorConsole({
               </span>
               <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 font-mono border border-slate-700">
                 Code: {session.code}
+              </span>
+              <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 font-mono border border-slate-700" title="Published version">
+                v{APP_VERSION}
               </span>
               <span
                 className={`text-[10px] px-2 py-0.5 uppercase font-mono font-semibold ${
