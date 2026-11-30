@@ -9,6 +9,7 @@
  * Inspired by the 2021 pipeline ransomware attack; company, people and threat actor are fictional.
  */
 
+import { evidenceTargets } from './evidenceTargets';
 import { ScenarioInjectPart, ModuleDefinition, TierDefinition, DecisionOption, AgentDialogue } from '../types/exercise';
 import { OrgLevelInfo, DepartmentNode } from '../types/simulation';
 
@@ -517,3 +518,8 @@ export const MERIDIAN_ORG_LEVELS: OrgLevelInfo[] = [
     ],
   },
 ];
+
+// Label every evidence packet with the command center(s) it is meant for.
+for (const part of SCENARIO_INJECT_PARTS) {
+  for (const pkt of part.evidencePackets) pkt.targetTeams = evidenceTargets(pkt.id);
+}

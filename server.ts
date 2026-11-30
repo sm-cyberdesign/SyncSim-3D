@@ -25,6 +25,8 @@ import {
   MIN_SEATS_PER_TEAM,
 } from './src/types/multiplayer';
 import { APP_VERSION } from './src/version';
+import { evidenceTargets } from './src/data/evidenceTargets';
+import { EVIDENCE_TARGET_LABELS } from './src/types/exercise';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -623,7 +625,11 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
           participantName: 'Range Master',
           roleTitle: 'Exercise Control',
           teamId: 'tech',
-          message: `NEW EVIDENCE RELEASED: Evidence Packet "${releaseEvidenceId}" is now unsealed for all teams.`,
+          message: (() => {
+            const title = typeof req.body.releaseEvidenceTitle === 'string' ? req.body.releaseEvidenceTitle.trim().slice(0, 120) : '';
+            const targets = evidenceTargets(releaseEvidenceId).map((t) => EVIDENCE_TARGET_LABELS[t]).join(' + ');
+            return `NEW EVIDENCE RELEASED: "${title || releaseEvidenceId}" for ${targets}.`;
+          })(),
           isSystemNotice: true,
         });
       }

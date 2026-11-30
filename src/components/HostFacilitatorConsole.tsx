@@ -43,6 +43,7 @@ import {
 } from '../types/multiplayer';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import { APP_VERSION } from '../version';
+import { EVIDENCE_TARGET_LABELS, EvidenceTargetTeam } from '../types/exercise';
 import {
   hostControlApi,
   evaluateSessionApi,
@@ -86,6 +87,7 @@ export function HostFacilitatorConsole({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [seatError, setSeatError] = useState<string | null>(null);
+  const [evidenceFilter, setEvidenceFilter] = useState<'all' | EvidenceTargetTeam>('all');
 
   // Evaluator state
   const [evalScores, setEvalScores] = useState<EvaluatorScore>(
@@ -834,13 +836,28 @@ export function HostFacilitatorConsole({
                   Evidence Packet Release Controller
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Unseal forensic artifacts, NetFlow logs, and intelligence reports for tabletop players.
+                  Unseal forensic artifacts, NetFlow logs, and intelligence reports for tabletop players. Each packet shows which command center it is for.
                 </p>
+              </div>
+              <div className="flex border border-slate-700 text-[11px] font-mono" role="group" aria-label="Show evidence for">
+                {([['all', 'All'], ['tech', 'Technical CC'], ['security', 'Security CC']] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setEvidenceFilter(key)}
+                    aria-pressed={evidenceFilter === key}
+                    className={`px-2.5 py-1 cursor-pointer ${evidenceFilter === key ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300 hover:text-white'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {SCENARIO_INJECT_PARTS.flatMap((p) => p.evidencePackets).map((ev) => {
+              {SCENARIO_INJECT_PARTS.flatMap((p) => p.evidencePackets)
+                .filter((ev) => evidenceFilter === 'all' || !ev.targetTeams || ev.targetTeams.includes(evidenceFilter))
+                .map((ev) => {
                 const isReleased = session.releasedEvidenceIds.includes(ev.id);
 
                 return (
@@ -862,6 +879,20 @@ export function HostFacilitatorConsole({
                       <span className="text-[10px] font-mono text-slate-500">Inject {ev.injectPartId}</span>
                     </div>
 
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-mono uppercase text-slate-500">For:</span>
+                      {(ev.targetTeams && ev.targetTeams.length ? ev.targetTeams : (['tech', 'security'] as EvidenceTargetTeam[])).map((t) => (
+                        <span
+                          key={t}
+                          className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 border ${
+                            t === 'tech' ? 'bg-blue-950/70 text-blue-300 border-blue-800' : 'bg-cyan-950/70 text-cyan-300 border-cyan-800'
+                          }`}
+                        >
+                          {EVIDENCE_TARGET_LABELS[t]}
+                        </span>
+                      ))}
+                    </div>
+
                     <p className="text-slate-300 text-xs leading-relaxed">{ev.summary}</p>
 
                     <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
@@ -875,7 +906,7 @@ export function HostFacilitatorConsole({
                         </div>
                       ) : (
                         <button
-                          onClick={() => handleControl('release_evidence', { releaseEvidenceId: ev.id })}
+                          onClick={() => handleControl('release_evidence', { releaseEvidenceId: ev.id, releaseEvidenceTitle: ev.title })}
                           disabled={isLoading}
                           className="flex items-center space-x-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white font-mono text-[11px] cursor-pointer"
                         >

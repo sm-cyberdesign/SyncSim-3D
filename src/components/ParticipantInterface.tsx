@@ -38,6 +38,7 @@ import {
   TeamId,
   HumanRoleDefinition,
 } from '../types/multiplayer';
+import { EVIDENCE_TARGET_LABELS } from '../types/exercise';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import {
   joinSessionRoleApi,
@@ -1073,6 +1074,23 @@ export function ParticipantInterface({
                           Verified Fact
                         </span>
                       </div>
+                      {pkt.targetTeams && pkt.targetTeams.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                          <span className="text-slate-500 uppercase">For:</span>
+                          {pkt.targetTeams.map((t) => (
+                            <span
+                              key={t}
+                              className={`px-1.5 py-0.5 rounded border ${
+                                currentParticipant?.teamId === t
+                                  ? 'bg-amber-950/70 text-amber-300 border-amber-700 font-semibold'
+                                  : 'bg-slate-950 text-slate-400 border-slate-800'
+                              }`}
+                            >
+                              {currentParticipant?.teamId === t ? `${EVIDENCE_TARGET_LABELS[t]} (your team)` : EVIDENCE_TARGET_LABELS[t]}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <p className="text-xs text-slate-300">{pkt.summary}</p>
 
                       {isExpanded && pkt.technicalDetails && (
