@@ -36,6 +36,10 @@ import {
   ACHIEVEMENTS,
   EvaluatorScore,
   TeamId,
+  getSessionRoles,
+  isBotRole,
+  MAX_SEATS_PER_TEAM,
+  MIN_SEATS_PER_TEAM,
 } from '../types/multiplayer';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import { APP_VERSION } from '../version';
@@ -81,6 +85,7 @@ export function HostFacilitatorConsole({
   const [isLoading, setIsLoading] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const [seatError, setSeatError] = useState<string | null>(null);
 
   // Evaluator state
   const [evalScores, setEvalScores] = useState<EvaluatorScore>(
@@ -112,6 +117,19 @@ export function HostFacilitatorConsole({
       onRefreshSession();
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSeatControl = async (action: string, params: Record<string, any>) => {
+    setSeatError(null);
+    setIsLoading(true);
+    try {
+      await hostControlApi(session.code, action, params);
+      onRefreshSession();
+    } catch (err) {
+      setSeatError(err instanceof Error ? err.message : 'That change did not go through. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -643,53 +661,90 @@ export function HostFacilitatorConsole({
         )}
 
         {/* TAB: ROSTER */}
-        {activeTab === 'roster' && (
+        {activeTab === 'roster' && (() => {
+          const teamIds = Object.keys(EXERCISE_TEAMS) as TeamId[];
+          const allSeats = teamIds.flatMap((t) => getSessionRoles(session, t));
+          const botCount = allSeats.filter((r) => isBotRole(session, r.id)).length;
+          const filledCount = allSeats.filter((r) => !isBotRole(session, r.id) && session.claimedRoleTokens[r.id]).length;
+          const humanSeats = allSeats.length - botCount;
+          return (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-white uppercase font-mono">
-                  Cooperating Human Teams & Roles
+                  Command Center Seats
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Coastline Fuel Pipeline Co. organizational crisis roles. Participants select an available role. Simulated AI characters (Raven, Sentinel, Compass) are strictly non-selectable.
+                <p className="text-xs text-slate-400 max-w-xl">
+                  Set up each command center before you start. Add or remove seats, and switch any seat between a person and an AI bot. Bot seats cannot be picked by players.
                 </p>
               </div>
-              <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-1 border border-emerald-800">
-                {Object.keys(session.claimedRoleTokens).length} / 12 Roles Claimed
-              </span>
+              <div className="flex flex-wrap gap-2 text-xs font-mono">
+                <span className="text-emerald-400 bg-emerald-950/80 px-2.5 py-1 border border-emerald-800">
+                  {filledCount} / {humanSeats} player seats filled
+                </span>
+                <span className="text-violet-300 bg-violet-950/60 px-2.5 py-1 border border-violet-800">
+                  {botCount} AI bot {botCount === 1 ? 'seat' : 'seats'}
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {Object.values(EXERCISE_TEAMS).map((team) => (
+            {seatError && (
+              <div className="p-2.5 text-xs bg-rose-950/60 border border-rose-800 text-rose-200 flex items-center justify-between">
+                <span>{seatError}</span>
+                <button type="button" onClick={() => setSeatError(null)} className="text-rose-300 hover:text-white cursor-pointer">Dismiss</button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {teamIds.map((teamId) => {
+                const team = EXERCISE_TEAMS[teamId];
+                const seats = getSessionRoles(session, teamId);
+                const canAdd = seats.length < MAX_SEATS_PER_TEAM;
+                return (
                 <div
                   key={team.id}
                   className="bg-slate-900 border border-slate-800 flex flex-col overflow-hidden"
                   style={{ borderTopColor: team.color, borderTopWidth: '3px' }}
                 >
-                  <div className="p-3 bg-slate-900/90 border-b border-slate-800">
-                    <div className="flex items-center space-x-2">
-                      {team.id === 'tech' && <Crown className="w-4 h-4 text-blue-400" />}
-                      {team.id === 'security' && <Shield className="w-4 h-4 text-cyan-400" />}
-                      <h3 className="text-xs font-bold text-white uppercase">{team.name}</h3>
+                  <div className="p-3 bg-slate-900/90 border-b border-slate-800 flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        {team.id === 'tech' && <Crown className="w-4 h-4 text-blue-400" />}
+                        {team.id === 'security' && <Shield className="w-4 h-4 text-cyan-400" />}
+                        <h3 className="text-xs font-bold text-white uppercase">{team.name}</h3>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-1">{team.subtitle} · {seats.length} {seats.length === 1 ? 'seat' : 'seats'}</p>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-1">{team.subtitle}</p>
+                    <button
+                      type="button"
+                      disabled={!canAdd || isLoading}
+                      onClick={() => handleSeatControl('add_seat', { teamId })}
+                      className="shrink-0 px-2.5 py-1.5 text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={canAdd ? 'Add a seat to this command center' : `Maximum ${MAX_SEATS_PER_TEAM} seats`}
+                    >
+                      + Add seat
+                    </button>
                   </div>
 
                   <div className="p-3 space-y-3 flex-1">
-                    {team.roles.map((role) => {
+                    {seats.map((role) => {
+                      const isBot = isBotRole(session, role.id);
                       const claimantToken = session.claimedRoleTokens[role.id];
-                      const claimant = claimantToken ? session.participants[claimantToken] : null;
+                      const claimant = !isBot && claimantToken ? session.participants[claimantToken] : null;
+                      const isLead = role.decisionAuthority === 'Primary Decision Maker';
 
                       return (
                         <div
                           key={role.id}
                           className={`p-2.5 border text-xs space-y-1.5 transition-colors ${
-                            claimant
+                            isBot
+                              ? 'bg-violet-950/30 border-violet-800/80'
+                              : claimant
                               ? 'bg-slate-950 border-emerald-800/80'
                               : 'bg-slate-950/50 border-slate-800'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-slate-200">{role.title}</span>
                             <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-800 text-slate-400 border border-slate-700">
                               {role.callsign}
@@ -701,47 +756,74 @@ export function HostFacilitatorConsole({
                             {role.decisionAuthority}
                           </div>
 
-                          <div className="pt-1 border-t border-slate-800 flex items-center justify-between">
-                            {claimant ? (
+                          <div className="pt-1.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            {isBot ? (
+                              <span className="font-mono text-violet-300 font-semibold">AI bot</span>
+                            ) : claimant ? (
                               <div className="flex items-center space-x-1.5">
-                                <span
-                                  className={`w-2 h-2 rounded-full ${
-                                    claimant.isOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                                  }`}
-                                />
-                                <span className="font-mono text-emerald-300 font-semibold">
-                                  {claimant.displayName}
-                                </span>
+                                <span className={`w-2 h-2 rounded-full ${claimant.isOnline ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                                <span className="font-mono text-emerald-300 font-semibold">{claimant.displayName}</span>
                               </div>
                             ) : (
-                              <span className="text-slate-500 font-mono italic">
-                                Available Slot
-                              </span>
+                              <span className="text-slate-500 font-mono italic">Waiting for a player</span>
                             )}
 
-                            {claimant && (
-                              <button
-                                onClick={() =>
-                                  handleControl('reassign_role', {
-                                    targetRoleId: role.id,
-                                    newParticipantToken: '',
-                                  })
-                                }
-                                className="text-[10px] text-red-400 hover:text-red-300 font-mono cursor-pointer"
-                              >
-                                Release
-                              </button>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              <div className="flex border border-slate-700" role="group" aria-label={`${role.title}: player or AI bot`}>
+                                <button
+                                  type="button"
+                                  disabled={isLoading || !isBot}
+                                  onClick={() => handleSeatControl('set_seat_mode', { roleId: role.id, mode: 'human' })}
+                                  className={`px-2 py-1 text-[10px] font-mono cursor-pointer disabled:cursor-default ${!isBot ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'}`}
+                                  aria-pressed={!isBot}
+                                >
+                                  Player
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isLoading || isBot}
+                                  onClick={() => {
+                                    if (claimant && !window.confirm(`${claimant.displayName} is in this seat. Switch it to an AI bot? They will go back to the role list on their phone.`)) return;
+                                    handleSeatControl('set_seat_mode', { roleId: role.id, mode: 'bot' });
+                                  }}
+                                  className={`px-2 py-1 text-[10px] font-mono cursor-pointer disabled:cursor-default ${isBot ? 'bg-violet-700 text-white' : 'bg-slate-900 text-slate-400 hover:text-white'}`}
+                                  aria-pressed={isBot}
+                                >
+                                  AI bot
+                                </button>
+                              </div>
+                              {!isLead && (
+                                <button
+                                  type="button"
+                                  disabled={isLoading || seats.length <= MIN_SEATS_PER_TEAM}
+                                  onClick={() => {
+                                    const msg = claimant
+                                      ? `Remove the ${role.title} seat? ${claimant.displayName} will go back to the role list on their phone.`
+                                      : `Remove the ${role.title} seat?`;
+                                    if (window.confirm(msg)) handleSeatControl('remove_seat', { roleId: role.id });
+                                  }}
+                                  className="px-2 py-1 text-[10px] font-mono text-red-400 hover:text-red-300 border border-red-900/70 cursor-pointer disabled:opacity-40"
+                                  title="Remove this seat"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
+            <p className="text-[11px] text-slate-500">
+              The team lead seat can't be removed, but you can switch it to an AI bot. The other command centers (Crisis, Operations, Finance &amp; Legal, Commercial &amp; Comms, Government) are always AI bots.
+            </p>
           </div>
-        )}
+          );
+        })()}
 
         {/* TAB: EVIDENCE */}
         {activeTab === 'evidence' && (

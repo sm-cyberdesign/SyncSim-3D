@@ -32,6 +32,9 @@ import {
 import {
   TabletopSessionState,
   EXERCISE_TEAMS,
+  getSessionRoles,
+  findSessionRole,
+  isBotRole,
   TeamId,
   HumanRoleDefinition,
 } from '../types/multiplayer';
@@ -92,8 +95,7 @@ export function ParticipantInterface({
   // Derive current role definition
   let currentRoleDef: HumanRoleDefinition | null = null;
   if (currentParticipant) {
-    const team = EXERCISE_TEAMS[currentParticipant.teamId];
-    currentRoleDef = team?.roles.find((r) => r.id === currentParticipant.roleId) || null;
+    currentRoleDef = findSessionRole(session, currentParticipant.roleId);
   }
 
   // Periodic keepalive ping
@@ -112,6 +114,16 @@ export function ParticipantInterface({
       setIsReady(true);
     }
   }, [currentParticipant, isReady]);
+
+  // The Range Master removed this seat or switched it to an AI bot: send the player back to pick a role.
+  useEffect(() => {
+    if (participantToken && session.participants && !session.participants[participantToken]) {
+      onTokenChanged(null);
+      setIsReady(false);
+      setOnboardingStep(2);
+      setJoinError('The Range Master changed your seat. Please pick a team and role again.');
+    }
+  }, [participantToken, session.participants]);
 
   // Round countdown
   const remainingSeconds = Math.max(0, session.roundDurationSeconds - session.roundElapsedSeconds);
@@ -378,6 +390,11 @@ export function ParticipantInterface({
           {/* STEP 2: TEAM SELECTION */}
           {onboardingStep === 2 && (
             <div className="space-y-4">
+              {joinError && (
+                <div className="p-3 rounded-lg bg-amber-950/60 border border-amber-800 text-amber-200 text-xs">
+                  {joinError}
+                </div>
+              )}
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Choose Your Team</h2>
                 <p className="text-sm text-slate-400 mt-1">
@@ -479,10 +496,11 @@ export function ParticipantInterface({
               )}
 
               <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
-                {EXERCISE_TEAMS[selectedTeamId].roles.map((role) => {
+                {getSessionRoles(session, selectedTeamId).map((role) => {
+                  const isBot = isBotRole(session, role.id);
                   const claimedToken = session.claimedRoleTokens?.[role.id];
-                  const isTaken = !!claimedToken;
-                  const claimedBy = isTaken ? session.participants?.[claimedToken]?.displayName : null;
+                  const isTaken = isBot || !!claimedToken;
+                  const claimedBy = isBot ? 'AI bot' : claimedToken ? session.participants?.[claimedToken]?.displayName : null;
 
                   return (
                     <button
@@ -500,7 +518,7 @@ export function ParticipantInterface({
                         <span className="font-bold text-white text-sm">{role.title}</span>
                         {isTaken ? (
                           <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-mono text-slate-400">
-                            Taken ({claimedBy || 'Occupied'})
+                            {isBot ? 'Played by AI bot' : `Taken (${claimedBy || 'Occupied'})`}
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono font-semibold">
@@ -945,7 +963,7 @@ export function ParticipantInterface({
                     <div className="space-y-1.5 pt-1">
                       {members.length > 0 ? (
                         members.map((m) => {
-                          const rDef = team.roles.find((r) => r.id === m.roleId);
+                          const rDef = findSessionRole(session, m.roleId);
                           return (
                             <div key={m.token} className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded bg-slate-950/70 border border-slate-800">
                               <span className="font-medium text-slate-200">{m.displayName}</span>

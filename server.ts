@@ -17,6 +17,12 @@ import {
   EvaluatorScore,
   EXERCISE_TEAMS,
   TeamId,
+  HumanRoleDefinition,
+  getSessionRoles,
+  findSessionRole,
+  isBotRole,
+  MAX_SEATS_PER_TEAM,
+  MIN_SEATS_PER_TEAM,
 } from './src/types/multiplayer';
 import { APP_VERSION } from './src/version';
 
@@ -46,6 +52,25 @@ const FACILITATOR_PASSCODE = process.env.FACILITATOR_PASSCODE || 'savio-control'
 function isHost(req: Request, session: TabletopSessionState): boolean {
   const supplied = req.get('x-host-token') || '';
   return supplied.length > 0 && supplied === session.hostToken;
+}
+
+/** Frees a seat: the person in it goes back to the role picker on their phone. */
+function releaseSeat(session: TabletopSessionState, roleId: string, reason: string) {
+  const token = session.claimedRoleTokens[roleId];
+  delete session.claimedRoleTokens[roleId];
+  if (token && session.participants[token]) {
+    const person = session.participants[token];
+    delete session.participants[token];
+    session.discussionLog.push({
+      id: 'log-seat-' + Date.now() + '-' + roleId,
+      timestamp: Date.now(),
+      participantName: 'Range Master',
+      roleTitle: 'Range Master',
+      teamId: person.teamId,
+      message: `${person.displayName} was moved out of their seat (${reason}) and can pick another role.`,
+      isSystemNotice: true,
+    });
+  }
 }
 
 function broadcastSessionState(sessionCode: string) {
@@ -261,21 +286,16 @@ app.post('/api/sessions/:code/join', (req: Request, res: Response) => {
     return res.status(400).json({ error: 'roleId is required.' });
   }
 
-  // Find team for this role
-  let targetTeam: TeamId | null = null;
-  let roleTitle = '';
-  for (const team of Object.values(EXERCISE_TEAMS)) {
-    const found = team.roles.find((r) => r.id === roleId);
-    if (found) {
-      targetTeam = team.id;
-      roleTitle = found.title;
-      break;
-    }
+  // Find this seat (built-in or added by the Range Master)
+  const seat = findSessionRole(session, roleId);
+  if (!seat) {
+    return res.status(400).json({ error: 'That seat is no longer available. Please pick another role.' });
   }
-
-  if (!targetTeam) {
-    return res.status(400).json({ error: `Invalid roleId: ${roleId}. AI roles cannot be selected.` });
+  if (isBotRole(session, roleId)) {
+    return res.status(409).json({ error: `"${seat.title}" is played by an AI bot in this session. Please pick another role.` });
   }
+  const targetTeam: TeamId = seat.teamId;
+  const roleTitle = seat.title;
 
   // Atomic check: Is role already claimed by another active participant?
   const existingClaimantToken = session.claimedRoleTokens[roleId];
@@ -623,6 +643,100 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
         isSystemNotice: true,
       });
       break;
+
+    case 'set_seat_mode': {
+      // Switch a seat between a human player and an AI bot.
+      const { roleId: seatId, mode } = req.body;
+      const seat = typeof seatId === 'string' ? findSessionRole(session, seatId) : null;
+      if (!seat || (mode !== 'bot' && mode !== 'human')) {
+        return res.status(400).json({ error: 'Unknown seat or mode.' });
+      }
+      const bots = new Set(session.botRoleIds || []);
+      if (mode === 'bot') {
+        releaseSeat(session, seat.id, 'seat switched to an AI bot');
+        bots.add(seat.id);
+      } else {
+        bots.delete(seat.id);
+      }
+      session.botRoleIds = Array.from(bots);
+      session.discussionLog.push({
+        id: 'log-mode-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seat.teamId,
+        message: `${seat.title} is now ${mode === 'bot' ? 'played by an AI bot' : 'open for a human player'}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
+
+    case 'add_seat': {
+      const seatTeam = req.body.teamId as TeamId;
+      if (seatTeam !== 'tech' && seatTeam !== 'security') {
+        return res.status(400).json({ error: 'Unknown command center.' });
+      }
+      const current = getSessionRoles(session, seatTeam);
+      if (current.length >= MAX_SEATS_PER_TEAM) {
+        return res.status(400).json({ error: `A command center can have at most ${MAX_SEATS_PER_TEAM} seats.` });
+      }
+      const extras = session.extraRoles || [];
+      let n = 1;
+      while (current.some((r) => r.title === `Additional Analyst ${n}`)) n++;
+      const prefix = seatTeam === 'tech' ? 'TECH' : 'SEC';
+      const newSeat: HumanRoleDefinition = {
+        id: `role_extra_${seatTeam}_${generateToken().slice(0, 8)}`,
+        teamId: seatTeam,
+        title: `Additional Analyst ${n}`,
+        callsign: `${prefix}-ADD-${n}`,
+        seniority: 'Analyst',
+        decisionAuthority: 'Advisory & Proposer',
+        authorityScope: `Supports the ${EXERCISE_TEAMS[seatTeam].name}: reads evidence, proposes actions and backs the lead's decision.`,
+        responsibilities: ['Review released evidence', 'Propose actions with a rationale', 'Support the team lead'],
+        keyActions: ['Propose actions', 'Upvote proposals'],
+        requiredForSession: false,
+      };
+      session.extraRoles = [...extras, newSeat];
+      session.discussionLog.push({
+        id: 'log-add-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seatTeam,
+        message: `Added a seat to ${EXERCISE_TEAMS[seatTeam].name}: ${newSeat.title}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
+
+    case 'remove_seat': {
+      const { roleId: seatId } = req.body;
+      const seat = typeof seatId === 'string' ? findSessionRole(session, seatId) : null;
+      if (!seat) return res.status(400).json({ error: 'Unknown seat.' });
+      if (seat.decisionAuthority === 'Primary Decision Maker') {
+        return res.status(400).json({ error: 'The team lead seat cannot be removed. Switch it to an AI bot instead.' });
+      }
+      if (getSessionRoles(session, seat.teamId).length <= MIN_SEATS_PER_TEAM) {
+        return res.status(400).json({ error: 'A command center needs at least one seat.' });
+      }
+      releaseSeat(session, seat.id, 'seat removed');
+      session.botRoleIds = (session.botRoleIds || []).filter((id) => id !== seat.id);
+      if ((session.extraRoles || []).some((r) => r.id === seat.id)) {
+        session.extraRoles = (session.extraRoles || []).filter((r) => r.id !== seat.id);
+      } else {
+        session.removedRoleIds = [...(session.removedRoleIds || []), seat.id];
+      }
+      session.discussionLog.push({
+        id: 'log-remove-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seat.teamId,
+        message: `Removed the ${seat.title} seat from ${EXERCISE_TEAMS[seat.teamId].name}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
 
     case 'reassign_role':
       const { targetRoleId, newParticipantToken } = req.body;
