@@ -119,6 +119,24 @@ export async function pingSessionApi(code: string, token: string): Promise<void>
   }).catch(() => {});
 }
 
+export async function injectResponseApi(
+  code: string,
+  participantToken: string,
+  injectId: string,
+  text: string
+): Promise<{ success: boolean; session: TabletopSessionState }> {
+  const res = await fetch(`/api/sessions/${encodeURIComponent(code)}/inject-response`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participantToken, injectId, text }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Could not send your response.' }));
+    throw new Error(err.error || 'Could not send your response.');
+  }
+  return res.json();
+}
+
 export async function proposeActionApi(
   code: string,
   token: string,

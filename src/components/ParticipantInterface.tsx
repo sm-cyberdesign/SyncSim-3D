@@ -38,6 +38,8 @@ import {
   TeamId,
   HumanRoleDefinition,
 } from '../types/multiplayer';
+import { MSEL, findMselEntry, formatScenarioTime } from '../data/msel';
+import { useScenarioMinutes } from '../utils/scenarioClock';
 import { EVIDENCE_TARGET_LABELS } from '../types/exercise';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import {
@@ -48,6 +50,7 @@ import {
   submitTeamDecisionApi,
   crossTeamApproveApi,
   pingSessionApi,
+  injectResponseApi,
 } from '../utils/multiplayerClient';
 import { ViewportCanvas } from './ViewportCanvas';
 import { INITIAL_PARAMETERS, INITIAL_COLLABORATORS, INITIAL_ANNOTATIONS } from '../data/simulationData';
@@ -58,6 +61,60 @@ interface ParticipantInterfaceProps {
   onSessionUpdated: (session: TabletopSessionState) => void;
   onTokenChanged: (token: string | null) => void;
   onSwitchTo3D: () => void;
+}
+
+/** Lets a player acknowledge and answer an inject sent to their command center. */
+function InjectResponseBox({
+  injectCode,
+  existing,
+  onSend,
+}: {
+  injectCode: string;
+  existing: string | null;
+  onSend: (text: string) => Promise<void>;
+}) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (existing) {
+    return (
+      <div className="p-2 rounded-lg bg-emerald-950/50 border border-emerald-800 text-[11px] text-emerald-200" onClick={(e) => e.stopPropagation()}>
+        <span className="font-semibold">Your team responded:</span> {existing}
+      </div>
+    );
+  }
+  return (
+    <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-700 space-y-2" onClick={(e) => e.stopPropagation()}>
+      <div className="text-[11px] font-semibold text-amber-200">Inject {injectCode} needs your team's response</div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={2}
+        maxLength={600}
+        placeholder="What is your team doing about this?"
+        className="w-full px-2.5 py-2 rounded bg-slate-950 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-amber-400"
+      />
+      {error && <div className="text-[11px] text-rose-300">{error}</div>}
+      <button
+        type="button"
+        disabled={busy || !text.trim()}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await onSend(text.trim());
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not send your response.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold min-h-[40px] cursor-pointer"
+      >
+        {busy ? 'Sending…' : 'Acknowledge & respond'}
+      </button>
+    </div>
+  );
 }
 
 export function ParticipantInterface({
@@ -130,7 +187,16 @@ export function ParticipantInterface({
   const remainingSeconds = Math.max(0, session.roundDurationSeconds - session.roundElapsedSeconds);
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
-  const isUrgent = remainingSeconds < 120 && session.isClockRunning;
+  const scenarioNow = useScenarioMinutes(session);
+  // Injects sent to this player's command center that still need the team's response.
+  const myTeamId = participantToken ? session.participants?.[participantToken]?.teamId : undefined;
+  const injectsNeedingResponse = myTeamId
+    ? MSEL.filter((m) => {
+        const st = session.injectStatus?.[m.id];
+        return m.waitsForResponse && m.targetTeams.includes(myTeamId) && st && st.state !== 'waiting' && !st.responses.some((r) => r.teamId === myTeamId);
+      })
+    : [];
+  const isUrgent = false; // the round timer no longer stops the exercise; story time keeps running
 
   // Handle claiming role (Step 3 -> Step 4 -> Complete)
   const handleClaimRole = async (roleId: string) => {
@@ -264,9 +330,12 @@ export function ParticipantInterface({
   const currentProposals = (session.proposals || []).filter((p) => p.partId === currentPart.id);
 
   // Released evidence for current inject or all released
-  const releasedPackets = (currentPart.evidencePackets || []).filter((ev) =>
-    (session.releasedEvidenceIds || []).includes(ev.id)
-  );
+  // Every released packet across the exercise, newest first.
+  const allPackets = SCENARIO_INJECT_PARTS.flatMap((p) => p.evidencePackets || []);
+  const releasedPackets = [...(session.releasedEvidenceIds || [])]
+    .reverse()
+    .map((id) => allPackets.find((ev) => ev.id === id))
+    .filter((ev): ev is NonNullable<typeof ev> => !!ev);
 
   // Check if current participant has submission authority
   const hasSubmissionAuthority =
@@ -651,8 +720,8 @@ export function ParticipantInterface({
               : 'bg-slate-950 border-slate-800 text-slate-300'
           }`}>
             <Clock className={`w-3.5 h-3.5 ${isUrgent ? 'text-rose-400' : 'text-amber-400'}`} />
-            <span className="font-bold">
-              {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
+            <span className="font-bold" title="Scenario time">
+              {formatScenarioTime(scenarioNow)}
             </span>
           </div>
 
@@ -737,9 +806,9 @@ export function ParticipantInterface({
 
           {/* 3. How long do I have? */}
           <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
-            <span className="text-slate-400">Time Remaining:</span>
-            <span className={`font-bold ${isUrgent ? 'text-rose-400' : 'text-slate-200'}`}>
-              {minutes}m {seconds}s ({session.isClockRunning ? 'Active Round' : 'Discussion Paused'})
+            <span className="text-slate-400">Scenario time:</span>
+            <span className="font-bold text-slate-200">
+              {formatScenarioTime(scenarioNow)} ({session.status === 'lobby' ? 'Not started' : session.isClockRunning ? 'Running' : 'Paused'})
             </span>
           </div>
         </div>
@@ -747,6 +816,21 @@ export function ParticipantInterface({
         {/* TAB 1: NOW (DECISIONS THAT FEEL LIKE PLAY) */}
         {activeTab === 'now' && (
           <div className="space-y-4">
+            {injectsNeedingResponse.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('evidence')}
+                className="w-full text-left p-3.5 rounded-xl bg-amber-950/60 border-2 border-amber-500 space-y-1 cursor-pointer"
+              >
+                <div className="text-xs font-bold text-amber-200">
+                  {injectsNeedingResponse.length === 1 ? 'An inject needs' : `${injectsNeedingResponse.length} injects need`} your team's response
+                </div>
+                <div className="text-[11px] text-amber-100/80">
+                  {injectsNeedingResponse.map((m) => `${m.code} ${m.title}`).join(' · ')}
+                </div>
+                <div className="text-[11px] font-semibold text-amber-300">Open Evidence to acknowledge and respond →</div>
+              </button>
+            )}
             {/* If Decision Already Recorded */}
             {currentDecision && (
               <div className="p-4 rounded-xl bg-emerald-950/70 border-2 border-emerald-500 space-y-2">
@@ -1093,6 +1177,25 @@ export function ParticipantInterface({
                       )}
                       <p className="text-xs text-slate-300">{pkt.summary}</p>
 
+                      {(() => {
+                        const entry = findMselEntry(pkt.id);
+                        const myTeam = currentParticipant?.teamId;
+                        if (!entry || !entry.waitsForResponse || !myTeam || !entry.targetTeams.includes(myTeam)) return null;
+                        const st = session.injectStatus?.[pkt.id];
+                        const mine = st?.responses.find((r) => r.teamId === myTeam);
+                        return (
+                          <InjectResponseBox
+                            key={pkt.id + (mine ? '-done' : '')}
+                            injectCode={entry.code}
+                            existing={mine ? `${mine.participantName}: ${mine.text}` : null}
+                            onSend={async (text) => {
+                              const res = await injectResponseApi(session.code, participantToken as string, pkt.id, text);
+                              onSessionUpdated(res.session);
+                            }}
+                          />
+                        );
+                      })()}
+
                       {isExpanded && pkt.technicalDetails && (
                         <div className="pt-2 border-t border-slate-800 space-y-1 font-mono text-[11px] text-slate-400">
                           {pkt.technicalDetails.map((td, i) => (
@@ -1200,7 +1303,14 @@ export function ParticipantInterface({
               activeTab === 'evidence' ? 'bg-amber-400/10 text-amber-400' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Shield className="w-5 h-5 mb-0.5" />
+            <span className="relative">
+              <Shield className="w-5 h-5 mb-0.5" />
+              {injectsNeedingResponse.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center">
+                  {injectsNeedingResponse.length}
+                </span>
+              )}
+            </span>
             <span className="text-[11px] font-medium">Evidence</span>
           </button>
 

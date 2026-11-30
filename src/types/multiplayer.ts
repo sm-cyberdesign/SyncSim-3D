@@ -131,6 +131,29 @@ export interface TabletopSessionState {
   
   // Evaluator Scores
   evaluation?: EvaluatorScore;
+
+  // Automatic inject flow (optional so older sessions still load)
+  secondsPerScenarioHour?: number; // speed dial: real seconds per scenario hour
+  scenarioMinutes?: number; // story time since Monday 06:00, at the last server tick
+  scenarioAnchorMs?: number | null; // server time of that tick while the clock runs (for smooth client display)
+  injectStatus?: Record<string, InjectRuntimeState>; // keyed by MSEL entry id
+}
+
+export interface InjectResponse {
+  teamId: TeamId;
+  participantName: string;
+  roleTitle: string;
+  text: string;
+  atScenarioMinute: number;
+  at: number;
+}
+
+export interface InjectRuntimeState {
+  state: 'waiting' | 'sent' | 'done';
+  sentAtScenarioMinute?: number;
+  doneAtScenarioMinute?: number;
+  sentBy?: 'auto' | 'range_master';
+  responses: InjectResponse[];
 }
 
 export const EXERCISE_TEAMS: Record<TeamId, TeamDefinition> = {

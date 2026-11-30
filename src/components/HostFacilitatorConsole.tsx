@@ -43,6 +43,17 @@ import {
 } from '../types/multiplayer';
 import { SCENARIO_INJECT_PARTS, MERIDIAN_ORG_LEVELS } from '../data/linePressureScenario';
 import { APP_VERSION } from '../version';
+import {
+  MSEL,
+  MselEntry,
+  describeTrigger,
+  describeCompletion,
+  formatScenarioTime,
+  formatScenarioElapsed,
+  SPEED_OPTIONS,
+  DEFAULT_SECONDS_PER_HOUR,
+} from '../data/msel';
+import { useScenarioMinutes } from '../utils/scenarioClock';
 import { EVIDENCE_TARGET_LABELS, EvidenceTargetTeam } from '../types/exercise';
 import {
   hostControlApi,
@@ -88,6 +99,22 @@ export function HostFacilitatorConsole({
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [seatError, setSeatError] = useState<string | null>(null);
   const [evidenceFilter, setEvidenceFilter] = useState<'all' | EvidenceTargetTeam>('all');
+  const scenarioNow = useScenarioMinutes(session);
+  const injectState = (id: string) => session.injectStatus?.[id] || { state: 'waiting' as const, responses: [] };
+  const packetById = (id: string) => SCENARIO_INJECT_PARTS.flatMap((p) => p.evidencePackets).find((e) => e.id === id);
+  const speed = session.secondsPerScenarioHour || DEFAULT_SECONDS_PER_HOUR;
+  /** Scenario minute an inject is due, when its trigger is time-based and known. */
+  const dueAt = (entry: MselEntry): number | null => {
+    const i = MSEL.findIndex((m) => m.id === entry.id);
+    if (entry.trigger.type === 'start') return entry.trigger.afterMinutes;
+    if (entry.trigger.type === 'time' && i > 0) {
+      const prevSent = injectState(MSEL[i - 1].id).sentAtScenarioMinute;
+      return typeof prevSent === 'number' ? prevSent + entry.trigger.afterMinutes : null;
+    }
+    return null;
+  };
+  const nextInject = MSEL.find((m) => injectState(m.id).state === 'waiting');
+  const sentCount = MSEL.filter((m) => injectState(m.id).state !== 'waiting').length;
 
   // Evaluator state
   const [evalScores, setEvalScores] = useState<EvaluatorScore>(
@@ -421,9 +448,9 @@ export function HostFacilitatorConsole({
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span>Evidence Manager</span>
+          <span>Inject Console</span>
           <span className="px-1.5 py-0.2 bg-slate-800 text-[10px] font-mono border border-slate-700">
-            {session.releasedEvidenceIds.length} released
+            {sentCount} / {MSEL.length} sent
           </span>
         </button>
         <button
@@ -504,18 +531,27 @@ export function HostFacilitatorConsole({
                 </h3>
 
                 {/* Timer Bar */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-950 border border-slate-800">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 p-3 bg-slate-950 border border-slate-800">
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-slate-500 font-mono uppercase">Round Clock</span>
-                    <div className="flex items-baseline space-x-1">
-                      <span className="text-2xl font-mono font-bold text-amber-400">
-                        {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
-                      </span>
-                      <span className="text-xs text-slate-400 font-mono">
-                        / {Math.round(session.roundDurationSeconds / 60)}m
-                      </span>
-                    </div>
+                    <span className="text-[10px] text-slate-500 font-mono uppercase">Scenario Time</span>
+                    <span className="text-2xl font-mono font-bold text-amber-400">{formatScenarioTime(scenarioNow)}</span>
+                    <span className="text-[11px] font-mono text-slate-400">{formatScenarioElapsed(scenarioNow)} since Monday 06:00</span>
                   </div>
+
+                  <label className="flex flex-col">
+                    <span className="text-[10px] text-slate-500 font-mono uppercase">Speed dial</span>
+                    <select
+                      value={speed}
+                      disabled={isLoading}
+                      onChange={(e) => handleControl('set_speed', { secondsPerHour: Number(e.target.value) })}
+                      className="mt-1 bg-slate-900 border border-slate-700 text-slate-100 text-sm font-mono px-2 py-1.5 cursor-pointer"
+                      aria-label="Exercise speed: real time per scenario hour"
+                    >
+                      {SPEED_OPTIONS.map((o) => (
+                        <option key={o.secondsPerHour} value={o.secondsPerHour}>{o.label}</option>
+                      ))}
+                    </select>
+                  </label>
 
                   <div className="flex flex-col">
                     <span className="text-[10px] text-slate-500 font-mono uppercase">Exercise Total</span>
@@ -555,40 +591,69 @@ export function HostFacilitatorConsole({
                       </button>
                     )}
 
-                    <button
-                      onClick={() => handleControl('extend_round', { extendSeconds: 120 })}
-                      disabled={isLoading}
-                      className="px-2 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700 cursor-pointer"
-                      title="Add 2 Minutes"
-                    >
-                      +2m
-                    </button>
                   </div>
                 </div>
 
-                {/* Inject Navigation Buttons */}
-                <div className="flex items-center justify-between pt-2">
-                  <button
-                    onClick={() => handleControl('set_part', { currentPartIndex: Math.max(0, session.currentPartIndex - 1) })}
-                    disabled={session.currentPartIndex === 0 || isLoading}
-                    className="flex items-center space-x-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs border border-slate-700 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>Previous Inject</span>
-                  </button>
-
-                  <div className="text-xs font-mono text-slate-400">
-                    Step {session.currentPartIndex + 1} of {SCENARIO_INJECT_PARTS.length}
+                {/* Inject timeline (replaces Previous / Next) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span className="uppercase text-slate-500">Inject timeline</span>
+                    <span>{sentCount} of {MSEL.length} sent</span>
                   </div>
-
-                  <button
-                    onClick={() => handleControl('set_part', { currentPartIndex: Math.min(SCENARIO_INJECT_PARTS.length - 1, session.currentPartIndex + 1) })}
-                    disabled={session.currentPartIndex === SCENARIO_INJECT_PARTS.length - 1 || isLoading}
-                    className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs border border-blue-400 cursor-pointer"
-                  >
-                    <span>Next Inject</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MSEL.map((m) => {
+                      const st = injectState(m.id).state;
+                      const isNext = nextInject?.id === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setActiveTab('evidence')}
+                          title={`${m.code} ${m.title} — ${st === 'waiting' ? 'not sent yet' : st === 'sent' ? 'sent, waiting for a response' : 'done'}`}
+                          className={`px-2 py-1 text-[11px] font-mono border cursor-pointer ${
+                            st === 'done'
+                              ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
+                              : st === 'sent'
+                              ? 'bg-amber-950/70 text-amber-300 border-amber-700'
+                              : isNext
+                              ? 'bg-slate-900 text-white border-slate-400'
+                              : 'bg-slate-950 text-slate-500 border-slate-800'
+                          }`}
+                        >
+                          {m.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-[10px] font-mono text-slate-500">
+                    <span><span className="inline-block w-2 h-2 bg-slate-600 mr-1" />Not sent</span>
+                    <span><span className="inline-block w-2 h-2 bg-amber-500 mr-1" />Sent, waiting for response</span>
+                    <span><span className="inline-block w-2 h-2 bg-emerald-500 mr-1" />Done</span>
+                  </div>
+                  {nextInject ? (
+                    <div className="p-2.5 bg-slate-950 border border-slate-800 text-xs space-y-0.5">
+                      <div className="text-slate-200">
+                        <span className="font-mono text-amber-400">Next: {nextInject.code}</span> {nextInject.title}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Fires: {describeTrigger(nextInject)}
+                        {(() => {
+                          const due = dueAt(nextInject);
+                          if (due === null) return null;
+                          const realSec = Math.max(0, Math.round(((due - scenarioNow) * speed) / 60));
+                          return (
+                            <span className="text-slate-300">
+                              {' '}· at {formatScenarioTime(due)}
+                              {session.status === 'active' ? ` (about ${realSec >= 60 ? `${Math.round(realSec / 60)} min` : `${realSec} sec`} real time)` : ''}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <div className="text-[11px] text-slate-500">For: {nextInject.targetTeams.map((t) => EVIDENCE_TARGET_LABELS[t]).join(' + ')}</div>
+                    </div>
+                  ) : (
+                    <div className="p-2.5 bg-emerald-950/40 border border-emerald-800 text-xs text-emerald-300">All injects have been sent.</div>
+                  )}
                 </div>
               </div>
 
@@ -830,16 +895,16 @@ export function HostFacilitatorConsole({
         {/* TAB: EVIDENCE */}
         {activeTab === 'evidence' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-white uppercase font-mono">
-                  Evidence Packet Release Controller
+                  Inject Console (MSEL)
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Unseal forensic artifacts, NetFlow logs, and intelligence reports for tabletop players. Each packet shows which command center it is for.
+                <p className="text-xs text-slate-400 max-w-2xl">
+                  Injects fire on their own after you press Start: some right after the one before, some after scenario time passes, some when a team answers. Each one shows who it is for, what triggers it and what it waits for. Use Send now to push one early.
                 </p>
               </div>
-              <div className="flex border border-slate-700 text-[11px] font-mono" role="group" aria-label="Show evidence for">
+              <div className="flex border border-slate-700 text-[11px] font-mono" role="group" aria-label="Show injects for">
                 {([['all', 'All'], ['tech', 'Technical CC'], ['security', 'Security CC']] as const).map(([key, label]) => (
                   <button
                     key={key}
@@ -854,65 +919,122 @@ export function HostFacilitatorConsole({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {SCENARIO_INJECT_PARTS.flatMap((p) => p.evidencePackets)
-                .filter((ev) => evidenceFilter === 'all' || !ev.targetTeams || ev.targetTeams.includes(evidenceFilter))
-                .map((ev) => {
-                const isReleased = session.releasedEvidenceIds.includes(ev.id);
-
+            <div className="space-y-3">
+              {MSEL.filter((m) => evidenceFilter === 'all' || m.targetTeams.includes(evidenceFilter)).map((m) => {
+                const ev = packetById(m.id);
+                const st = injectState(m.id);
+                const due = st.state === 'waiting' ? dueAt(m) : null;
+                const statusLabel =
+                  st.state === 'done' ? 'Done' : st.state === 'sent' ? 'Sent · waiting for response' : nextInject?.id === m.id ? 'Next up' : 'Not sent yet';
                 return (
                   <div
-                    key={ev.id}
-                    className={`p-3.5 border text-xs space-y-2 transition-all ${
-                      isReleased
+                    key={m.id}
+                    className={`p-3.5 border text-xs space-y-2 ${
+                      st.state === 'done'
                         ? 'bg-slate-900 border-emerald-700/80'
-                        : 'bg-slate-950/80 border-slate-800 opacity-80'
+                        : st.state === 'sent'
+                        ? 'bg-slate-900 border-amber-600/80'
+                        : 'bg-slate-950/80 border-slate-800'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-mono font-bold text-slate-200">{ev.title}</span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-800 text-slate-400 border border-slate-700">
-                          {ev.classification}
-                        </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-amber-400">{m.code}</span>
+                        <span className="font-mono font-bold text-slate-200">{m.title}</span>
+                        {ev && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-800 text-slate-400 border border-slate-700">{ev.classification}</span>
+                        )}
                       </div>
-                      <span className="text-[10px] font-mono text-slate-500">Inject {ev.injectPartId}</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-mono uppercase text-slate-500">For:</span>
-                      {(ev.targetTeams && ev.targetTeams.length ? ev.targetTeams : (['tech', 'security'] as EvidenceTargetTeam[])).map((t) => (
-                        <span
-                          key={t}
-                          className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 border ${
-                            t === 'tech' ? 'bg-blue-950/70 text-blue-300 border-blue-800' : 'bg-cyan-950/70 text-cyan-300 border-cyan-800'
-                          }`}
-                        >
-                          {EVIDENCE_TARGET_LABELS[t]}
-                        </span>
-                      ))}
-                    </div>
-
-                    <p className="text-slate-300 text-xs leading-relaxed">{ev.summary}</p>
-
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-slate-400">
-                        Category: {ev.category}
+                      <span
+                        className={`text-[10px] font-mono font-semibold px-2 py-0.5 border ${
+                          st.state === 'done'
+                            ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                            : st.state === 'sent'
+                            ? 'bg-amber-950 text-amber-300 border-amber-700'
+                            : 'bg-slate-900 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {statusLabel}
                       </span>
-                      {isReleased ? (
-                        <div className="flex items-center space-x-1 text-emerald-400 font-mono text-[11px]">
-                          <Unlock className="w-3.5 h-3.5" />
-                          <span>Unsealed to Players</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+                      <div>
+                        <div className="font-mono uppercase text-[10px] text-slate-500">Target</div>
+                        <div className="flex flex-wrap gap-1 mt-0.5">
+                          {m.targetTeams.map((t) => (
+                            <span
+                              key={t}
+                              className={`font-mono font-semibold px-1.5 py-0.5 border ${
+                                t === 'tech' ? 'bg-blue-950/70 text-blue-300 border-blue-800' : 'bg-cyan-950/70 text-cyan-300 border-cyan-800'
+                              }`}
+                            >
+                              {EVIDENCE_TARGET_LABELS[t]}
+                            </span>
+                          ))}
                         </div>
-                      ) : (
+                      </div>
+                      <div>
+                        <div className="font-mono uppercase text-[10px] text-slate-500">Trigger</div>
+                        <div className="text-slate-300 mt-0.5">
+                          {describeTrigger(m)}
+                          {due !== null && <span className="text-slate-400"> · due {formatScenarioTime(due)}</span>}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono uppercase text-[10px] text-slate-500">Waits for</div>
+                        <div className="text-slate-300 mt-0.5">{describeCompletion(m)}</div>
+                      </div>
+                    </div>
+
+                    {ev && <p className="text-slate-300 leading-relaxed">{ev.summary}</p>}
+
+                    {st.responses.length > 0 && (
+                      <div className="space-y-1">
+                        {st.responses.map((r, i) => (
+                          <div key={i} className="p-2 bg-slate-950 border-l-2 border-emerald-600 text-[11px]">
+                            <span className="font-mono text-emerald-300">{EVIDENCE_TARGET_LABELS[r.teamId]} · {r.participantName}</span>
+                            <span className="text-slate-500 font-mono"> at {formatScenarioTime(r.atScenarioMinute)}</span>
+                            <div className="text-slate-200 mt-0.5">{r.text}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {typeof st.sentAtScenarioMinute === 'number'
+                          ? `Sent ${formatScenarioTime(st.sentAtScenarioMinute)}${st.sentBy === 'range_master' ? ' by Range Master' : ' automatically'}`
+                          : ev
+                          ? `Category: ${ev.category}`
+                          : ''}
+                      </span>
+                      {st.state === 'waiting' && (
                         <button
-                          onClick={() => handleControl('release_evidence', { releaseEvidenceId: ev.id, releaseEvidenceTitle: ev.title })}
+                          onClick={() => handleControl('send_inject', { injectId: m.id })}
                           disabled={isLoading}
                           className="flex items-center space-x-1 px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white font-mono text-[11px] cursor-pointer"
+                          title="Send this inject now instead of waiting for its trigger"
                         >
                           <Lock className="w-3.5 h-3.5" />
-                          <span>Unseal Packet</span>
+                          <span>Send now</span>
                         </button>
+                      )}
+                      {st.state === 'sent' && (
+                        <button
+                          onClick={() => handleControl('mark_inject_done', { injectId: m.id })}
+                          disabled={isLoading}
+                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-mono text-[11px] cursor-pointer"
+                          title="Use when the team answered out loud instead of in the app"
+                        >
+                          Mark answered
+                        </button>
+                      )}
+                      {st.state === 'done' && (
+                        <span className="flex items-center space-x-1 text-emerald-400 font-mono text-[11px]">
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>Done{typeof st.doneAtScenarioMinute === 'number' ? ` ${formatScenarioTime(st.doneAtScenarioMinute)}` : ''}</span>
+                        </span>
                       )}
                     </div>
                   </div>
