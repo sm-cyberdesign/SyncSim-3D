@@ -45,7 +45,16 @@ export interface EvidencePacket {
   technicalDetails: string[];
   rawSnippet?: string;
   isReleased: boolean;
+  /** Command center(s) this evidence is meant for. */
+  targetTeams?: EvidenceTargetTeam[];
 }
+
+export type EvidenceTargetTeam = 'tech' | 'security';
+
+export const EVIDENCE_TARGET_LABELS: Record<EvidenceTargetTeam, string> = {
+  tech: 'Technical CC',
+  security: 'Security CC',
+};
 
 export interface DecisionOption {
   id: string;

@@ -17,7 +17,25 @@ import {
   EvaluatorScore,
   EXERCISE_TEAMS,
   TeamId,
+  HumanRoleDefinition,
+  getSessionRoles,
+  findSessionRole,
+  isBotRole,
+  MAX_SEATS_PER_TEAM,
+  MIN_SEATS_PER_TEAM,
 } from './src/types/multiplayer';
+import { APP_VERSION } from './src/version';
+import { evidenceTargets } from './src/data/evidenceTargets';
+import {
+  MSEL,
+  MselEntry,
+  findMselEntry,
+  partIndexForInject,
+  SPEED_OPTIONS,
+  DEFAULT_SECONDS_PER_HOUR,
+  formatScenarioTime,
+} from './src/data/msel';
+import { EVIDENCE_TARGET_LABELS } from './src/types/exercise';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +63,25 @@ const FACILITATOR_PASSCODE = process.env.FACILITATOR_PASSCODE || 'savio-control'
 function isHost(req: Request, session: TabletopSessionState): boolean {
   const supplied = req.get('x-host-token') || '';
   return supplied.length > 0 && supplied === session.hostToken;
+}
+
+/** Frees a seat: the person in it goes back to the role picker on their phone. */
+function releaseSeat(session: TabletopSessionState, roleId: string, reason: string) {
+  const token = session.claimedRoleTokens[roleId];
+  delete session.claimedRoleTokens[roleId];
+  if (token && session.participants[token]) {
+    const person = session.participants[token];
+    delete session.participants[token];
+    session.discussionLog.push({
+      id: 'log-seat-' + Date.now() + '-' + roleId,
+      timestamp: Date.now(),
+      participantName: 'Range Master',
+      roleTitle: 'Range Master',
+      teamId: person.teamId,
+      message: `${person.displayName} was moved out of their seat (${reason}) and can pick another role.`,
+      isSystemNotice: true,
+    });
+  }
 }
 
 function broadcastSessionState(sessionCode: string) {
@@ -76,11 +113,25 @@ setInterval(() => {
       session.totalElapsedSeconds += 1;
       session.roundElapsedSeconds += 1;
 
-      // Check if round elapsed reaches duration
-      if (session.roundDurationSeconds > 0 && session.roundElapsedSeconds >= session.roundDurationSeconds) {
-        // Round time expired: pause and trigger discussion pause
-        session.isClockRunning = false;
-        session.roundDeadlineTimestamp = null;
+      // Story time keeps moving at the Range Master's speed; injects fire on their own.
+      ensureInjects(session);
+      session.scenarioMinutes = (session.scenarioMinutes || 0) + 60 / (session.secondsPerScenarioHour || DEFAULT_SECONDS_PER_HOUR);
+      session.scenarioAnchorMs = now;
+      const sentSomething = runInjectFlow(session);
+
+      // Round timer is a discussion guide only; it no longer stops the exercise clock.
+      if (session.roundDurationSeconds > 0 && session.roundElapsedSeconds === session.roundDurationSeconds) {
+        session.discussionLog.push({
+          id: 'round-up-' + now,
+          timestamp: now,
+          participantName: 'Range Master',
+          roleTitle: 'Range Master',
+          teamId: 'tech',
+          message: 'Round discussion time is up. Injects keep flowing.',
+          isSystemNotice: true,
+        });
+        broadcastSessionState(session.code);
+      } else if (sentSomething) {
         broadcastSessionState(session.code);
       }
     }
@@ -93,6 +144,89 @@ setInterval(() => {
     });
   });
 }, 1000);
+
+
+// ======================== AUTOMATIC INJECT FLOW ========================
+
+function ensureInjects(session: TabletopSessionState) {
+  if (!session.injectStatus) session.injectStatus = {};
+  for (const m of MSEL) {
+    if (!session.injectStatus[m.id]) session.injectStatus[m.id] = { state: 'waiting', responses: [] };
+  }
+  if (typeof session.scenarioMinutes !== 'number') session.scenarioMinutes = 0;
+  if (!session.secondsPerScenarioHour) session.secondsPerScenarioHour = DEFAULT_SECONDS_PER_HOUR;
+}
+
+const teamLabel = (t: string) => (t === 'tech' ? 'Technical CC' : 'Security CC');
+
+function sendInject(session: TabletopSessionState, entry: MselEntry, by: 'auto' | 'range_master') {
+  ensureInjects(session);
+  const st = session.injectStatus![entry.id];
+  if (st.state !== 'waiting') return;
+  if (entry.jumpToScenarioMinute && entry.jumpToScenarioMinute > (session.scenarioMinutes || 0)) {
+    session.scenarioMinutes = entry.jumpToScenarioMinute;
+  }
+  const now = session.scenarioMinutes || 0;
+  st.state = entry.waitsForResponse ? 'sent' : 'done';
+  st.sentAtScenarioMinute = now;
+  st.sentBy = by;
+  if (!entry.waitsForResponse) st.doneAtScenarioMinute = now;
+  if (!session.releasedEvidenceIds.includes(entry.id)) session.releasedEvidenceIds.push(entry.id);
+
+  const partIdx = partIndexForInject(entry.id);
+  if (partIdx > session.currentPartIndex) {
+    session.currentPartIndex = partIdx;
+    session.roundElapsedSeconds = 0;
+  }
+  const targets = entry.targetTeams.map(teamLabel).join(' + ');
+  session.discussionLog.push({
+    id: 'inj-' + entry.id + '-' + Date.now(),
+    timestamp: Date.now(),
+    participantName: 'Range Master',
+    roleTitle: 'Inject',
+    teamId: entry.targetTeams[0],
+    message: `INJECT ${entry.code} at ${formatScenarioTime(now)}: "${entry.title}" for ${targets}.${entry.waitsForResponse ? ' Waiting for a response.' : ''}`,
+    isSystemNotice: true,
+  });
+}
+
+/** Sends every inject whose trigger is met. Returns true if anything was sent. */
+function runInjectFlow(session: TabletopSessionState): boolean {
+  ensureInjects(session);
+  const status = session.injectStatus!;
+  const now = session.scenarioMinutes || 0;
+  let changed = false;
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (let i = 0; i < MSEL.length; i++) {
+      const entry = MSEL[i];
+      if (status[entry.id].state !== 'waiting') continue;
+      const prev = i > 0 ? status[MSEL[i - 1].id] : null;
+      const t = entry.trigger;
+      const ready =
+        t.type === 'start' ? now >= t.afterMinutes :
+        t.type === 'chain' ? !prev || prev.state !== 'waiting' :
+        t.type === 'time' ? !!prev && typeof prev.sentAtScenarioMinute === 'number' && now >= prev.sentAtScenarioMinute + t.afterMinutes :
+        !prev || prev.state === 'done';
+      if (ready) {
+        sendInject(session, entry, 'auto');
+        changed = true;
+        progress = true;
+      }
+    }
+  }
+  return changed;
+}
+
+function markInjectDone(session: TabletopSessionState, id: string) {
+  ensureInjects(session);
+  const st = session.injectStatus![id];
+  if (st && st.state === 'sent') {
+    st.state = 'done';
+    st.doneAtScenarioMinute = session.scenarioMinutes || 0;
+  }
+}
 
 // Helper to generate a friendly session code
 function generateCode(): string {
@@ -149,6 +283,12 @@ sessions[DEFAULT_CODE] = {
 };
 
 // ======================== API ROUTES ========================
+
+// Which build is live? Open /api/version on the published link after publishing.
+const SERVER_STARTED_AT = new Date().toISOString();
+app.get('/api/version', (_req: Request, res: Response) => {
+  res.json({ version: APP_VERSION, serverStartedAt: SERVER_STARTED_AT });
+});
 
 // 1. Create a new exercise session
 app.post('/api/sessions', (req: Request, res: Response) => {
@@ -254,21 +394,16 @@ app.post('/api/sessions/:code/join', (req: Request, res: Response) => {
     return res.status(400).json({ error: 'roleId is required.' });
   }
 
-  // Find team for this role
-  let targetTeam: TeamId | null = null;
-  let roleTitle = '';
-  for (const team of Object.values(EXERCISE_TEAMS)) {
-    const found = team.roles.find((r) => r.id === roleId);
-    if (found) {
-      targetTeam = team.id;
-      roleTitle = found.title;
-      break;
-    }
+  // Find this seat (built-in or added by the Range Master)
+  const seat = findSessionRole(session, roleId);
+  if (!seat) {
+    return res.status(400).json({ error: 'That seat is no longer available. Please pick another role.' });
   }
-
-  if (!targetTeam) {
-    return res.status(400).json({ error: `Invalid roleId: ${roleId}. AI roles cannot be selected.` });
+  if (isBotRole(session, roleId)) {
+    return res.status(409).json({ error: `"${seat.title}" is played by an AI bot in this session. Please pick another role.` });
   }
+  const targetTeam: TeamId = seat.teamId;
+  const roleTitle = seat.title;
 
   // Atomic check: Is role already claimed by another active participant?
   const existingClaimantToken = session.claimedRoleTokens[roleId];
@@ -538,6 +673,51 @@ app.post('/api/sessions/:code/chat', (req: Request, res: Response) => {
 });
 
 // 11. Facilitator Controls
+// Players acknowledge and respond to an inject sent to their command center.
+app.post('/api/sessions/:code/inject-response', (req: Request, res: Response) => {
+  const code = req.params.code.toUpperCase();
+  const session = sessions[code];
+  if (!session) return res.status(404).json({ error: 'Session not found.' });
+  const { participantToken, injectId, text } = req.body || {};
+  const person = typeof participantToken === 'string' ? session.participants[participantToken] : undefined;
+  if (!person) return res.status(403).json({ error: 'Join a command center first.' });
+  const entry = typeof injectId === 'string' ? findMselEntry(injectId) : undefined;
+  if (!entry) return res.status(400).json({ error: 'Unknown inject.' });
+  if (!entry.targetTeams.includes(person.teamId)) {
+    return res.status(403).json({ error: 'This inject is for another command center.' });
+  }
+  ensureInjects(session);
+  const st = session.injectStatus![entry.id];
+  if (st.state === 'waiting') return res.status(409).json({ error: 'This inject has not been sent yet.' });
+  const answer = typeof text === 'string' ? text.trim().slice(0, 600) : '';
+  if (!answer) return res.status(400).json({ error: 'Type your team\'s response first.' });
+  if (st.responses.some((r) => r.teamId === person.teamId)) {
+    return res.status(409).json({ error: 'Your command center has already responded to this inject.' });
+  }
+  const role = findSessionRole(session, person.roleId);
+  st.responses.push({
+    teamId: person.teamId,
+    participantName: person.displayName,
+    roleTitle: role?.title || '',
+    text: answer,
+    atScenarioMinute: session.scenarioMinutes || 0,
+    at: Date.now(),
+  });
+  session.discussionLog.push({
+    id: 'resp-' + Date.now(),
+    timestamp: Date.now(),
+    participantName: person.displayName,
+    roleTitle: role?.title || '',
+    teamId: person.teamId,
+    message: `Responded to inject ${entry.code} for ${teamLabel(person.teamId)}: ${answer}`,
+  });
+  const everyTeamAnswered = entry.targetTeams.every((t) => st.responses.some((r) => r.teamId === t));
+  if (st.state === 'sent' && everyTeamAnswered) markInjectDone(session, entry.id);
+  runInjectFlow(session);
+  broadcastSessionState(code);
+  res.json({ success: true, session: publicSession(session) });
+});
+
 app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
   const code = req.params.code.toUpperCase();
   const session = sessions[code];
@@ -549,21 +729,60 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
 
   switch (action) {
     case 'start_exercise':
+      ensureInjects(session);
       session.status = 'active';
       session.isClockRunning = true;
       session.roundElapsedSeconds = 0;
       session.roundDeadlineTimestamp = Date.now() + session.roundDurationSeconds * 1000;
+      session.scenarioAnchorMs = Date.now();
+      runInjectFlow(session);
       break;
 
     case 'pause':
       session.isClockRunning = false;
       session.roundDeadlineTimestamp = null;
+      session.scenarioAnchorMs = null;
       break;
+
+    case 'set_speed': {
+      const secondsPerHour = Number(req.body.secondsPerHour);
+      if (!SPEED_OPTIONS.some((o) => o.secondsPerHour === secondsPerHour)) {
+        return res.status(400).json({ error: 'Unknown speed setting.' });
+      }
+      session.secondsPerScenarioHour = secondsPerHour;
+      const label = SPEED_OPTIONS.find((o) => o.secondsPerHour === secondsPerHour)!.label;
+      session.discussionLog.push({
+        id: 'speed-' + Date.now(), timestamp: Date.now(), participantName: 'Range Master', roleTitle: 'Range Master',
+        teamId: 'tech', message: `Exercise speed set to ${label}.`, isSystemNotice: true,
+      });
+      break;
+    }
+
+    case 'send_inject': {
+      const entry = typeof req.body.injectId === 'string' ? findMselEntry(req.body.injectId) : undefined;
+      if (!entry) return res.status(400).json({ error: 'Unknown inject.' });
+      sendInject(session, entry, 'range_master');
+      runInjectFlow(session); // anything chained right after it follows
+      break;
+    }
+
+    case 'mark_inject_done': {
+      const entry = typeof req.body.injectId === 'string' ? findMselEntry(req.body.injectId) : undefined;
+      if (!entry) return res.status(400).json({ error: 'Unknown inject.' });
+      markInjectDone(session, entry.id);
+      session.discussionLog.push({
+        id: 'done-' + Date.now(), timestamp: Date.now(), participantName: 'Range Master', roleTitle: 'Range Master',
+        teamId: entry.targetTeams[0], message: `Inject ${entry.code} marked answered by the Range Master.`, isSystemNotice: true,
+      });
+      runInjectFlow(session);
+      break;
+    }
 
     case 'resume':
       if (session.status !== 'emergency_halt') {
         session.status = 'active';
         session.isClockRunning = true;
+        session.scenarioAnchorMs = Date.now();
         const remaining = Math.max(0, session.roundDurationSeconds - session.roundElapsedSeconds);
         session.roundDeadlineTimestamp = Date.now() + remaining * 1000;
       }
@@ -580,6 +799,7 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
     case 'set_part':
       if (typeof currentPartIndex === 'number' && currentPartIndex >= 0 && currentPartIndex <= 8) {
         session.currentPartIndex = currentPartIndex;
+        if (session.status === 'lobby') session.status = 'active';
         session.roundElapsedSeconds = 0;
         session.isClockRunning = true;
         session.roundDeadlineTimestamp = Date.now() + session.roundDurationSeconds * 1000;
@@ -587,7 +807,10 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
       break;
 
     case 'release_evidence':
-      if (releaseEvidenceId && !session.releasedEvidenceIds.includes(releaseEvidenceId)) {
+      if (releaseEvidenceId && findMselEntry(releaseEvidenceId)) {
+        sendInject(session, findMselEntry(releaseEvidenceId)!, 'range_master');
+        runInjectFlow(session);
+      } else if (releaseEvidenceId && !session.releasedEvidenceIds.includes(releaseEvidenceId)) {
         session.releasedEvidenceIds.push(releaseEvidenceId);
         session.discussionLog.push({
           id: 'ev-msg-' + Date.now(),
@@ -595,7 +818,11 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
           participantName: 'Range Master',
           roleTitle: 'Exercise Control',
           teamId: 'tech',
-          message: `NEW EVIDENCE RELEASED: Evidence Packet "${releaseEvidenceId}" is now unsealed for all teams.`,
+          message: (() => {
+            const title = typeof req.body.releaseEvidenceTitle === 'string' ? req.body.releaseEvidenceTitle.trim().slice(0, 120) : '';
+            const targets = evidenceTargets(releaseEvidenceId).map((t) => EVIDENCE_TARGET_LABELS[t]).join(' + ');
+            return `NEW EVIDENCE RELEASED: "${title || releaseEvidenceId}" for ${targets}.`;
+          })(),
           isSystemNotice: true,
         });
       }
@@ -615,6 +842,100 @@ app.post('/api/sessions/:code/control', (req: Request, res: Response) => {
         isSystemNotice: true,
       });
       break;
+
+    case 'set_seat_mode': {
+      // Switch a seat between a human player and an AI bot.
+      const { roleId: seatId, mode } = req.body;
+      const seat = typeof seatId === 'string' ? findSessionRole(session, seatId) : null;
+      if (!seat || (mode !== 'bot' && mode !== 'human')) {
+        return res.status(400).json({ error: 'Unknown seat or mode.' });
+      }
+      const bots = new Set(session.botRoleIds || []);
+      if (mode === 'bot') {
+        releaseSeat(session, seat.id, 'seat switched to an AI bot');
+        bots.add(seat.id);
+      } else {
+        bots.delete(seat.id);
+      }
+      session.botRoleIds = Array.from(bots);
+      session.discussionLog.push({
+        id: 'log-mode-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seat.teamId,
+        message: `${seat.title} is now ${mode === 'bot' ? 'played by an AI bot' : 'open for a human player'}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
+
+    case 'add_seat': {
+      const seatTeam = req.body.teamId as TeamId;
+      if (seatTeam !== 'tech' && seatTeam !== 'security') {
+        return res.status(400).json({ error: 'Unknown command center.' });
+      }
+      const current = getSessionRoles(session, seatTeam);
+      if (current.length >= MAX_SEATS_PER_TEAM) {
+        return res.status(400).json({ error: `A command center can have at most ${MAX_SEATS_PER_TEAM} seats.` });
+      }
+      const extras = session.extraRoles || [];
+      let n = 1;
+      while (current.some((r) => r.title === `Additional Analyst ${n}`)) n++;
+      const prefix = seatTeam === 'tech' ? 'TECH' : 'SEC';
+      const newSeat: HumanRoleDefinition = {
+        id: `role_extra_${seatTeam}_${generateToken().slice(0, 8)}`,
+        teamId: seatTeam,
+        title: `Additional Analyst ${n}`,
+        callsign: `${prefix}-ADD-${n}`,
+        seniority: 'Analyst',
+        decisionAuthority: 'Advisory & Proposer',
+        authorityScope: `Supports the ${EXERCISE_TEAMS[seatTeam].name}: reads evidence, proposes actions and backs the lead's decision.`,
+        responsibilities: ['Review released evidence', 'Propose actions with a rationale', 'Support the team lead'],
+        keyActions: ['Propose actions', 'Upvote proposals'],
+        requiredForSession: false,
+      };
+      session.extraRoles = [...extras, newSeat];
+      session.discussionLog.push({
+        id: 'log-add-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seatTeam,
+        message: `Added a seat to ${EXERCISE_TEAMS[seatTeam].name}: ${newSeat.title}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
+
+    case 'remove_seat': {
+      const { roleId: seatId } = req.body;
+      const seat = typeof seatId === 'string' ? findSessionRole(session, seatId) : null;
+      if (!seat) return res.status(400).json({ error: 'Unknown seat.' });
+      if (seat.decisionAuthority === 'Primary Decision Maker') {
+        return res.status(400).json({ error: 'The team lead seat cannot be removed. Switch it to an AI bot instead.' });
+      }
+      if (getSessionRoles(session, seat.teamId).length <= MIN_SEATS_PER_TEAM) {
+        return res.status(400).json({ error: 'A command center needs at least one seat.' });
+      }
+      releaseSeat(session, seat.id, 'seat removed');
+      session.botRoleIds = (session.botRoleIds || []).filter((id) => id !== seat.id);
+      if ((session.extraRoles || []).some((r) => r.id === seat.id)) {
+        session.extraRoles = (session.extraRoles || []).filter((r) => r.id !== seat.id);
+      } else {
+        session.removedRoleIds = [...(session.removedRoleIds || []), seat.id];
+      }
+      session.discussionLog.push({
+        id: 'log-remove-' + Date.now(),
+        timestamp: Date.now(),
+        participantName: 'Range Master',
+        roleTitle: 'Range Master',
+        teamId: seat.teamId,
+        message: `Removed the ${seat.title} seat from ${EXERCISE_TEAMS[seat.teamId].name}.`,
+        isSystemNotice: true,
+      });
+      break;
+    }
 
     case 'reassign_role':
       const { targetRoleId, newParticipantToken } = req.body;

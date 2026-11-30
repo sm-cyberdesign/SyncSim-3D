@@ -105,6 +105,11 @@ export interface TabletopSessionState {
   // Participants & Roles
   participants: Record<string, ParticipantSession>; // keyed by token
   claimedRoleTokens: Record<string, string>; // roleId -> participantToken
+
+  // Range Master seat setup (optional so older sessions still load)
+  botRoleIds?: string[]; // seats played by an AI bot instead of a person
+  extraRoles?: HumanRoleDefinition[]; // seats the Range Master added
+  removedRoleIds?: string[]; // built-in seats the Range Master removed
   
   // Evidence & Releases
   releasedEvidenceIds: string[];
@@ -126,6 +131,29 @@ export interface TabletopSessionState {
   
   // Evaluator Scores
   evaluation?: EvaluatorScore;
+
+  // Automatic inject flow (optional so older sessions still load)
+  secondsPerScenarioHour?: number; // speed dial: real seconds per scenario hour
+  scenarioMinutes?: number; // story time since Monday 06:00, at the last server tick
+  scenarioAnchorMs?: number | null; // server time of that tick while the clock runs (for smooth client display)
+  injectStatus?: Record<string, InjectRuntimeState>; // keyed by MSEL entry id
+}
+
+export interface InjectResponse {
+  teamId: TeamId;
+  participantName: string;
+  roleTitle: string;
+  text: string;
+  atScenarioMinute: number;
+  at: number;
+}
+
+export interface InjectRuntimeState {
+  state: 'waiting' | 'sent' | 'done';
+  sentAtScenarioMinute?: number;
+  doneAtScenarioMinute?: number;
+  sentBy?: 'auto' | 'range_master';
+  responses: InjectResponse[];
 }
 
 export const EXERCISE_TEAMS: Record<TeamId, TeamDefinition> = {
@@ -257,3 +285,30 @@ export const ACHIEVEMENTS = [
     icon: 'DatabaseZap',
   },
 ];
+
+/** Most seats a command center can have, and the fewest it can be cut to. */
+export const MAX_SEATS_PER_TEAM = 8;
+export const MIN_SEATS_PER_TEAM = 1;
+
+type SeatSetup = Pick<TabletopSessionState, 'botRoleIds' | 'extraRoles' | 'removedRoleIds'>;
+
+/** The seats a command center has in this session: built-in seats not removed, plus seats the Range Master added. */
+export function getSessionRoles(session: SeatSetup | null | undefined, teamId: TeamId): HumanRoleDefinition[] {
+  const removed = new Set(session?.removedRoleIds || []);
+  const base = EXERCISE_TEAMS[teamId].roles.filter((r) => !removed.has(r.id));
+  const extra = (session?.extraRoles || []).filter((r) => r.teamId === teamId);
+  return [...base, ...extra];
+}
+
+/** Finds a seat by id across both command centers, including added seats. */
+export function findSessionRole(session: SeatSetup | null | undefined, roleId: string): HumanRoleDefinition | null {
+  for (const teamId of Object.keys(EXERCISE_TEAMS) as TeamId[]) {
+    const found = getSessionRoles(session, teamId).find((r) => r.id === roleId);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function isBotRole(session: SeatSetup | null | undefined, roleId: string): boolean {
+  return (session?.botRoleIds || []).includes(roleId);
+}

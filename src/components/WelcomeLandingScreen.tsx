@@ -4,6 +4,7 @@
  */
 
 import { lastHostAuthError } from '../utils/multiplayerClient';
+import { versionLabel } from '../version';
 import React, { useState } from 'react';
 import {
   ShieldAlert,
@@ -189,6 +190,8 @@ export const WelcomeLandingScreen: React.FC<WelcomeLandingScreenProps> = ({
             <span>Coastline Fuel Pipeline Co. Incident Response</span>
             <span>•</span>
             <span>MVP · Savio TTX</span>
+            <span>•</span>
+            <span className="text-slate-400" title="Published version">{versionLabel()}</span>
           </div>
 
           <div>

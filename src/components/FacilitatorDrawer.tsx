@@ -15,7 +15,7 @@ import {
   Unlock,
   Terminal,
 } from 'lucide-react';
-import { ScenarioInjectPart } from '../types/exercise';
+import { ScenarioInjectPart, EVIDENCE_TARGET_LABELS } from '../types/exercise';
 import { soundEngine } from '../utils/audio';
 
 interface FacilitatorDrawerProps {
@@ -134,6 +134,11 @@ export const FacilitatorDrawer: React.FC<FacilitatorDrawerProps> = ({
                         <span className="text-[11px] text-slate-400 font-mono uppercase">
                           {pkt.category}
                         </span>
+                        {pkt.targetTeams && pkt.targetTeams.length > 0 && (
+                          <span className="text-[10px] text-amber-300 font-mono">
+                            → {pkt.targetTeams.map((t) => EVIDENCE_TARGET_LABELS[t]).join(' + ')}
+                          </span>
+                        )}
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5">{pkt.summary}</p>
                     </div>
